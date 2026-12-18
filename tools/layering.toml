@@ -1,0 +1,5 @@
+# The kind of each folder under include/ludi/tree/, for cpp-ci's layering check: the shared detail/ holds every
+# definition more than one folder needs, and each layer is a public front over it.
+root = "include/ludi/tree"
+shared = "detail"
+layers = ["algorithm", "concepts", "node"]
