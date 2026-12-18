@@ -25,8 +25,10 @@ template<transition T>
         if (depth == 1) {
                 return t.size(s);
         }
-        auto leaves = 0UZ;
-        for (auto const& a : t.actions(s)) {
+        // Named: MSVC's constant evaluation destroys a range-for's prvalue range twice when recursing.
+        auto const actions = t.actions(s);
+        auto leaves        = 0UZ;
+        for (auto const& a : actions) {
                 leaves += perft(t, t.result(s, a), depth - 1);
         }
         return leaves;

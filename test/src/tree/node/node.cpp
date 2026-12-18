@@ -30,7 +30,7 @@ BOOST_AUTO_TEST_CASE(NodesAndViewsAreRegular)
         static_assert(std::regular<connect_four_node>);
         static_assert(std::regular<connect_four_view>);
 
-        auto const s    = connect_four::state{};
+        connect_four::state const s;
         auto const root = connect_four_node(s);
         auto const copy = root;
         BOOST_CHECK(copy == root);
@@ -74,7 +74,7 @@ BOOST_AUTO_TEST_CASE(TheSolutionIsThePathOfActionsFromTheRoot)
 
 BOOST_AUTO_TEST_CASE(TheRootViewIsReachedByNoAction)
 {
-        auto const s    = connect_four::state{};
+        connect_four::state const s;
         auto const root = connect_four_view(&s);
         BOOST_CHECK(&root.state() == &s);
         BOOST_CHECK(root.action() == nullptr);
@@ -88,8 +88,8 @@ BOOST_AUTO_TEST_CASE(AViewBorrowsItsStateAndActionFromTheFramesAboveIt)
 {
         static_assert(std::is_trivially_copyable_v<connect_four_view>);
 
-        constexpr auto t      = connect_four::transition{};
-        auto const s0         = connect_four::state{};
+        constexpr auto t = connect_four::transition{};
+        connect_four::state const s0;
         auto const root       = connect_four_view(&s0);
         auto const actions0   = t.actions(s0);
         auto const s1         = t.result(s0, actions0[3]);
@@ -122,7 +122,7 @@ BOOST_AUTO_TEST_CASE(ARecursiveSearchOverViewsCountsWhatPerftCounts)
                 }
                 return leaves;
         };
-        auto const s0 = connect_four::state{};
+        connect_four::state const s0;
         for (auto const depth : std::views::iota(0UZ, 5UZ)) {
                 BOOST_CHECK_EQUAL(count(connect_four_view(&s0), depth), perft(t, s0, depth));
         }
