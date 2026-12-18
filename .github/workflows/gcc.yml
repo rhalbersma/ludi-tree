@@ -1,0 +1,73 @@
+#          Copyright Rein Halbersma 2019-2026.
+# Distributed under the Boost Software License, Version 1.0.
+#    (See accompanying file LICENSE_1_0.txt or copy at
+#          http://www.boost.org/LICENSE_1_0.txt)
+
+# Rendered by cpp-ci from .github/cpp-ci.toml: edit that, and run cpp-ci's stubs.py --write, rather than this file.
+
+name: GCC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow_ref }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches: [ main ]
+  # The canary dispatches this weekly on main, the run its README badge shows.
+  workflow_dispatch:
+
+jobs:
+  # Whether this pull request changes anything a ladder builds.
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  # Every rung the shared workflow resolves. A pull request builds only the floor and ceiling rungs, in Debug; the
+  # weekly canary builds every rung and build type on main.
+  gcc_ladder:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    uses: rhalbersma/cpp-ci/.github/workflows/gcc.yml@9875938e1cb0f0b436a6e7c07defa1e59ca852d5 # v0.22.0
+    with:
+      reduce_on_pr: true
+      vcpkg_features: test
+
+  # 32-bit x86: a 32-bit size_t, 4-byte alignment for 64-bit integers, and no __int128. One rung in Debug, since what is
+  # under test is the target.
+  i686:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    uses: rhalbersma/cpp-ci/.github/workflows/gcc.yml@9875938e1cb0f0b436a6e7c07defa1e59ca852d5 # v0.22.0
+    with:
+      arch: x86
+      tiers: stable
+      build_types: Debug
+      vcpkg_features: test
+
+  # A release against libstdc++ with _GLIBCXX_ASSERTIONS, as several distributions build: the standard library checks
+  # the preconditions of every call the library makes into it.
+  hardened:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    uses: rhalbersma/cpp-ci/.github/workflows/gcc.yml@9875938e1cb0f0b436a6e7c07defa1e59ca852d5 # v0.22.0
+    with:
+      tiers: stable
+      build_types: Release
+      cxx_flags: -D_GLIBCXX_ASSERTIONS
+      vcpkg_features: test
+
+  # The check branch protection requires: green when every leg passed, or when no leg was needed.
+  all:
+    name: gcc / all
+    needs: [ changes, gcc_ladder, i686, hardened ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every leg succeeded, or none was needed
+        env:
+          BUILD: ${{ needs.changes.outputs.build }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: test "${BUILD}" = false || test -z "$(printf '%s\n' ${RESULTS} | grep -vx success)"
