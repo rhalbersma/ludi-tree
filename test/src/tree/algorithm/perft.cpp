@@ -11,7 +11,7 @@
 #include <numeric>                       // accumulate
 #include <ranges>                        // iota
 
-using namespace ludi;
+using namespace ludi::tree;
 using namespace games;
 
 BOOST_AUTO_TEST_SUITE(Tree)

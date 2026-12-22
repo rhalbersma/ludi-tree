@@ -13,7 +13,7 @@
 #include <utility>                         // move
 #include <vector>                          // vector
 
-namespace ludi {
+namespace ludi::tree {
 
 // A state in a search tree, with the action it was reached by, its parent and its ply from the root.
 template<std::regular State, std::regular Action>
@@ -138,6 +138,6 @@ template<transition T>
         return children;
 }
 
-} // namespace ludi
+} // namespace ludi::tree
 
 #endif // LUDI_TREE_NODE_NODE_HPP

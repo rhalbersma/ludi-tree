@@ -9,12 +9,12 @@
 #include <concepts> // same_as
 #include <ranges>   // forward_range, range_value_t, sized_range
 
-namespace ludi::detail {
+namespace ludi::tree::detail {
 
 // A range that can be walked more than once and knows its size, with elements of type V.
 template<class R, class V>
 concept sized_range_of = std::ranges::forward_range<R> and std::ranges::sized_range<R> and std::same_as<std::ranges::range_value_t<R>, V>;
 
-} // namespace ludi::detail
+} // namespace ludi::tree::detail
 
 #endif // LUDI_TREE_DETAIL_SIZED_RANGE_OF_HPP

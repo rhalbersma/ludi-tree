@@ -128,7 +128,7 @@ struct transition
         }
 };
 
-static_assert(ludi::transition<transition>);
+static_assert(ludi::tree::transition<transition>);
 
 // Connect Four: play starts on an empty board and ends in a line of four, which wins, or a full board, which draws.
 struct game
@@ -162,7 +162,7 @@ struct game
         }
 };
 
-static_assert(ludi::game<game>);
+static_assert(ludi::tree::game<game>);
 
 } // namespace games::connect_four
 

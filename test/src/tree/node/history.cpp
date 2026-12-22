@@ -11,7 +11,7 @@
 #include <iterator>                    // forward_iterator, forward_iterator_tag, iterator_traits, next
 #include <ranges>                      // borrowed_range, common_range, distance, forward_range, sized_range, view
 
-using namespace ludi;
+using namespace ludi::tree;
 using namespace games;
 
 BOOST_AUTO_TEST_SUITE(Tree)

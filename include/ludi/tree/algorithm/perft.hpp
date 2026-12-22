@@ -11,7 +11,7 @@
 #include <utility>                         // pair
 #include <vector>                          // vector
 
-namespace ludi {
+namespace ludi::tree {
 
 // The number of action sequences of exactly a given length from a state, counted by a depth-limited tree search.
 template<transition T>
@@ -49,6 +49,6 @@ template<transition T>
         return subtotals;
 }
 
-} // namespace ludi
+} // namespace ludi::tree
 
 #endif // LUDI_TREE_ALGORITHM_PERFT_HPP

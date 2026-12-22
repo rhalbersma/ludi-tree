@@ -11,7 +11,7 @@
 #include <cstddef>                             // size_t
 #include <type_traits>                         // remove_cvref_t
 
-namespace ludi {
+namespace ludi::tree {
 
 // The state and action types of a transition; specialize it for a transition that does not name them as members.
 template<class T>
@@ -45,6 +45,6 @@ concept transition = std::regular<transition_state_t<T>> and std::regular<transi
         { t.result(s, a) } -> std::same_as<transition_state_t<T>>;
 };
 
-} // namespace ludi
+} // namespace ludi::tree
 
 #endif // LUDI_TREE_DETAIL_TRANSITION_HPP

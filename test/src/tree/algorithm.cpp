@@ -16,8 +16,8 @@ BOOST_AUTO_TEST_SUITE(Algorithm)
 BOOST_AUTO_TEST_CASE(DivideAtOnePlyCountsOneLeafPerAction)
 {
         constexpr auto t     = connect_four::transition{};
-        auto const subtotals = ludi::divide(t, connect_four::state{}, 1);
-        BOOST_CHECK_EQUAL(subtotals.size(), ludi::perft(t, connect_four::state{}, 1));
+        auto const subtotals = ludi::tree::divide(t, connect_four::state{}, 1);
+        BOOST_CHECK_EQUAL(subtotals.size(), ludi::tree::perft(t, connect_four::state{}, 1));
         for (auto const& entry : subtotals) {
                 BOOST_CHECK_EQUAL(entry.second, 1);
         }
