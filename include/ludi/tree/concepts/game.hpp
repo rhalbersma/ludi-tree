@@ -11,7 +11,7 @@
 #include <type_traits>                     // remove_cvref_t
 #include <utility>                         // declval
 
-namespace ludi {
+namespace ludi::tree {
 
 template<class G>
 using game_transition_t = std::remove_cvref_t<decltype(std::declval<G const&>().transition())>;
@@ -35,6 +35,6 @@ concept game = transition<game_transition_t<G>> and requires (game_state_t<G> co
         { g.utility(s, p) } -> std::totally_ordered;
 };
 
-} // namespace ludi
+} // namespace ludi::tree
 
 #endif // LUDI_TREE_CONCEPTS_GAME_HPP

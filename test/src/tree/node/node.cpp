@@ -15,7 +15,7 @@
 #include <type_traits>                   // is_trivially_copyable_v
 #include <vector>                        // vector
 
-using namespace ludi;
+using namespace ludi::tree;
 using namespace games;
 
 BOOST_AUTO_TEST_SUITE(Tree)

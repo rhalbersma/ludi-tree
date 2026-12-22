@@ -16,9 +16,9 @@ BOOST_AUTO_TEST_SUITE(Concepts)
 // A game is a transition with turns, so whatever models the one brings a model of the other.
 BOOST_AUTO_TEST_CASE(AGameBringsItsTransition)
 {
-        static_assert(ludi::game<connect_four::game>);
-        static_assert(ludi::transition<ludi::game_transition_t<connect_four::game>>);
-        static_assert(std::same_as<ludi::game_player_t<connect_four::game>, connect_four::player>);
+        static_assert(ludi::tree::game<connect_four::game>);
+        static_assert(ludi::tree::transition<ludi::tree::game_transition_t<connect_four::game>>);
+        static_assert(std::same_as<ludi::tree::game_player_t<connect_four::game>, connect_four::player>);
         BOOST_CHECK(connect_four::game{}.initial().to_move() == connect_four::player::first);
 }
 

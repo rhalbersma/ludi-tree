@@ -30,18 +30,18 @@ constexpr auto play(std::initializer_list<int> files) -> connect_four::state
 
 BOOST_AUTO_TEST_CASE(ConnectFourIsAGame)
 {
-        static_assert(ludi::game<connect_four::game>);
-        static_assert(std::same_as<ludi::game_transition_t<connect_four::game>, connect_four::transition>);
-        static_assert(std::same_as<ludi::game_state_t<connect_four::game>, connect_four::state>);
-        static_assert(std::same_as<ludi::game_action_t<connect_four::game>, int>);
-        static_assert(std::same_as<ludi::game_player_t<connect_four::game>, connect_four::player>);
+        static_assert(ludi::tree::game<connect_four::game>);
+        static_assert(std::same_as<ludi::tree::game_transition_t<connect_four::game>, connect_four::transition>);
+        static_assert(std::same_as<ludi::tree::game_state_t<connect_four::game>, connect_four::state>);
+        static_assert(std::same_as<ludi::tree::game_action_t<connect_four::game>, int>);
+        static_assert(std::same_as<ludi::tree::game_player_t<connect_four::game>, connect_four::player>);
         BOOST_CHECK(true);
 }
 
 // A transition says how play moves on, not where it starts or ends, so it is not passed where a game is asked for.
 BOOST_AUTO_TEST_CASE(ATransitionIsNotAGame)
 {
-        static_assert(not ludi::game<connect_four::transition>);
+        static_assert(not ludi::tree::game<connect_four::transition>);
         BOOST_CHECK(true);
 }
 

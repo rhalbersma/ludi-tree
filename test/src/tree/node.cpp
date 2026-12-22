@@ -17,11 +17,11 @@ BOOST_AUTO_TEST_SUITE(Node)
 BOOST_AUTO_TEST_CASE(EachChildOfTheRootIsReachedByOneAction)
 {
         constexpr auto t    = connect_four::transition{};
-        auto const root     = ludi::node<connect_four::state, int>(connect_four::state{});
-        auto const children = ludi::expand(t, root);
+        auto const root     = ludi::tree::node<connect_four::state, int>(connect_four::state{});
+        auto const children = ludi::tree::expand(t, root);
         BOOST_CHECK_EQUAL(children.size(), 7);
         for (auto const& child : children) {
-                BOOST_CHECK_EQUAL(std::ranges::distance(ludi::solution(child)), 1);
+                BOOST_CHECK_EQUAL(std::ranges::distance(ludi::tree::solution(child)), 1);
         }
 }
 

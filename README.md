@@ -13,7 +13,7 @@ end is worth. Over those two concepts the library builds search-tree nodes, the 
 `perft` and `divide`, the leaf counts that validate a move generator. The names follow Russell and Norvig's
 *Artificial Intelligence: A Modern Approach*, and the generic algorithms over an implicit graph follow the spirit of
 [Boost.Graph](https://www.boost.org/doc/libs/latest/libs/graph/). The library depends on the standard library alone,
-relies on the [C++23](https://wg21.link/N4950) standard, and every public API is in namespace `ludi`.
+relies on the [C++23](https://wg21.link/N4950) standard, and every public API is in namespace `ludi::tree`.
 
 ludi-tree is one of the ludi libraries for board games, beside [ludi-geom](https://github.com/rhalbersma/ludi-geom),
 which holds board geometry.
@@ -77,8 +77,8 @@ struct counting
         }
 };
 
-static_assert(ludi::transition<counting>);
-static_assert(ludi::perft(counting{}, 0, 3) == 8);
+static_assert(ludi::tree::transition<counting>);
+static_assert(ludi::tree::perft(counting{}, 0, 3) == 8);
 ```
 
 ## Requirements

@@ -31,16 +31,16 @@ constexpr auto play(std::initializer_list<int> files) -> connect_four::state
 
 BOOST_AUTO_TEST_CASE(ConnectFourTransitionIsATransition)
 {
-        static_assert(ludi::transition<connect_four::transition>);
-        static_assert(std::same_as<ludi::transition_state_t<connect_four::transition>, connect_four::state>);
-        static_assert(std::same_as<ludi::transition_action_t<connect_four::transition const&>, int>);
+        static_assert(ludi::tree::transition<connect_four::transition>);
+        static_assert(std::same_as<ludi::tree::transition_state_t<connect_four::transition>, connect_four::state>);
+        static_assert(std::same_as<ludi::tree::transition_action_t<connect_four::transition const&>, int>);
         BOOST_CHECK(true);
 }
 
 // A game holds its transition rather than being one, so the game is not passed where the transition is asked for.
 BOOST_AUTO_TEST_CASE(AGameIsNotItsTransition)
 {
-        static_assert(not ludi::transition<connect_four::game>);
+        static_assert(not ludi::tree::transition<connect_four::game>);
         BOOST_CHECK(true);
 }
 

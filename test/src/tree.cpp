@@ -14,10 +14,10 @@ BOOST_AUTO_TEST_SUITE(Tree)
 // The front door reaches the concepts, the nodes and the algorithms together: perft counts the nodes expand makes.
 BOOST_AUTO_TEST_CASE(PerftCountsTheNodesExpandMakes)
 {
-        static_assert(ludi::game<connect_four::game>);
+        static_assert(ludi::tree::game<connect_four::game>);
         constexpr auto g = connect_four::game{};
-        auto const root  = ludi::node<connect_four::state, int>(g.initial());
-        BOOST_CHECK_EQUAL(ludi::expand(g.transition(), root).size(), ludi::perft(g.transition(), g.initial(), 1));
+        auto const root  = ludi::tree::node<connect_four::state, int>(g.initial());
+        BOOST_CHECK_EQUAL(ludi::tree::expand(g.transition(), root).size(), ludi::tree::perft(g.transition(), g.initial(), 1));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

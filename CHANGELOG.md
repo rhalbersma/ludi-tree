@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Take the namespace `ludi::tree`, and `ludi::tree::detail` for the internals, as each ludi library's namespace follows
+  its headers' path.
 - Seed the library from tabula's game layer, as rhalbersma/tabula left it: the `transition` and `game` concepts, with
   AIMA's names, `actions` and `result`, for what a state offers and where an action leads; `node`, `node_view`,
   `expand` and the history up to the root with `solution`; and `perft` and `divide`.

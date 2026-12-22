@@ -40,8 +40,8 @@ struct counting
 
 auto main() -> int
 {
-        static_assert(ludi::transition<counting>);
+        static_assert(ludi::tree::transition<counting>);
         constexpr auto t = counting{};
-        auto const root  = ludi::node<int, int>(0);
-        return ludi::perft(t, root.state(), 3) == 8 ? 0 : 1;
+        auto const root  = ludi::tree::node<int, int>(0);
+        return ludi::tree::perft(t, root.state(), 3) == 8 ? 0 : 1;
 }

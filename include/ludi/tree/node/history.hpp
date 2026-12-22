@@ -12,7 +12,7 @@
 #include <ranges>    // enable_borrowed_range, view_interface, views::take
 #include <vector>    // vector
 
-namespace ludi {
+namespace ludi::tree {
 
 // Steps from a node to its parent, a ply at a time; past the root it equals the default-constructed end.
 template<class Node>
@@ -111,9 +111,9 @@ template<class Node>
         return actions;
 }
 
-} // namespace ludi
+} // namespace ludi::tree
 
 template<class Node>
-constexpr bool std::ranges::enable_borrowed_range<ludi::history_view<Node>> = true;
+constexpr bool std::ranges::enable_borrowed_range<ludi::tree::history_view<Node>> = true;
 
 #endif // LUDI_TREE_NODE_HISTORY_HPP
