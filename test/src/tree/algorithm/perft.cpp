@@ -5,6 +5,7 @@
 
 #include <ludi/tree/algorithm/perft.hpp> // divide, perft
 #include <test/games/connect_four.hpp>   // state, transition
+#include <test/games/take_away.hpp>      // transition
 #include <boost/test/unit_test.hpp>      // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
 #include <array>                         // array
 #include <cstddef>                       // size_t
@@ -27,6 +28,23 @@ BOOST_AUTO_TEST_CASE(ConnectFourMatchesTheKnownCounts)
         for (auto const depth : std::views::iota(0UZ, expected.size())) {
                 BOOST_CHECK_EQUAL(perft(t, connect_four::state{}, depth), expected[depth]);
         }
+}
+
+// Every sequence of takes while the heap lasts, and those that sum to at most the heap once it can run out.
+BOOST_AUTO_TEST_CASE(TakeAwayCountsTheSequencesTheHeapAllows)
+{
+        constexpr auto t = take_away::transition{};
+        static_assert(perft(t, 9, 3) == 27);
+        static_assert(perft(t, 4, 2) == 6);
+        static_assert(perft(t, 4, 4) == 1);
+        static_assert(perft(t, 4, 5) == 0);
+}
+
+// Connect four lists its files in a std::vector, whose allocation may throw; take-away lists a range of integers.
+BOOST_AUTO_TEST_CASE(PerftIsNoexceptWhereTheTransitionIs)
+{
+        static_assert(noexcept(perft(take_away::transition{}, 4, 2)));
+        static_assert(not noexcept(perft(connect_four::transition{}, connect_four::state{}, 2)));
 }
 
 BOOST_AUTO_TEST_CASE(DivideSplitsPerftByTheFirstAction)

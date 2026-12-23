@@ -6,9 +6,9 @@
 #ifndef LUDI_TREE_ALGORITHM_PERFT_HPP
 #define LUDI_TREE_ALGORITHM_PERFT_HPP
 
-#include <ludi/tree/detail/transition.hpp> // transition, transition_action_t
+#include <ludi/tree/detail/transition.hpp> // transition, transition_action_t, transition_state_t
 #include <cstddef>                         // size_t
-#include <utility>                         // pair
+#include <utility>                         // declval, pair
 #include <vector>                          // vector
 
 namespace ludi::tree {
@@ -16,7 +16,7 @@ namespace ludi::tree {
 // The number of action sequences of exactly a given length from a state, counted by a depth-limited tree search.
 template<transition T>
 // NOLINTNEXTLINE(misc-no-recursion): a depth-limited tree search recurses once per ply, to a depth the caller bounds
-[[nodiscard]] constexpr auto perft(T const& t, transition_state_t<T> const& s, std::size_t depth)
+[[nodiscard]] constexpr auto perft(T const& t, transition_state_t<T> const& s, std::size_t depth) noexcept(noexcept(t.actions(s)) and noexcept(t.size(s)) and noexcept(t.result(s, std::declval<transition_action_t<T> const&>())))
         -> std::size_t
 {
         if (depth == 0) {
