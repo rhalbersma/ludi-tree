@@ -8,6 +8,7 @@
 
 #include <ludi/tree/concepts.hpp>  // IWYU pragma: export; transition, game
 #include <ludi/tree/node.hpp>      // IWYU pragma: export; node, node_view, expand, history, solution
-#include <ludi/tree/algorithm.hpp> // IWYU pragma: export; perft, divide
+#include <ludi/tree/algorithm.hpp> // IWYU pragma: export; divide, perft, perft_depths
+#include <ludi/tree/search.hpp>    // IWYU pragma: export; principal_variation_search, score, transposition
 
 #endif // LUDI_TREE_HPP

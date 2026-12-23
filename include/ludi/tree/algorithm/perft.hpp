@@ -7,7 +7,9 @@
 #define LUDI_TREE_ALGORITHM_PERFT_HPP
 
 #include <ludi/tree/detail/transition.hpp> // transition, transition_action_t, transition_state_t
+#include <concepts>                        // convertible_to
 #include <cstddef>                         // size_t
+#include <ranges>                          // input_range, range_reference_t
 #include <utility>                         // declval, pair
 #include <vector>                          // vector
 
@@ -47,6 +49,19 @@ template<transition T>
                 subtotals.emplace_back(a, perft(t, t.result(s, a), depth - 1));
         }
         return subtotals;
+}
+
+// The perft of a state at each depth of a schedule, such as std::views::iota(1, 8), in the schedule's order.
+template<transition T, std::ranges::input_range Depths>
+        requires std::convertible_to<std::ranges::range_reference_t<Depths>, std::size_t>
+[[nodiscard]] constexpr auto perft_depths(T const& t, transition_state_t<T> const& s, Depths&& depths) // NOLINT(cppcoreguidelines-missing-std-forward): only iterated
+        -> std::vector<std::size_t>
+{
+        auto leaves = std::vector<std::size_t>();
+        for (auto const depth : depths) {
+                leaves.push_back(perft(t, s, static_cast<std::size_t>(depth)));
+        }
+        return leaves;
 }
 
 } // namespace ludi::tree

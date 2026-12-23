@@ -32,7 +32,8 @@ The headers come at three levels:
 | :----- | :---------- |
 | `<ludi/tree/concepts.hpp>` | `transition`, the actions out of a state and the state each results in, and `game`, a transition between two agents taking turns, with their state, action and player types. |
 | `<ludi/tree/node.hpp>` | `node`, a state in a search tree with the action it was reached by, its parent and its ply; `node_view`, its non-owning counterpart; `expand`, a node's children; and `solution`, the actions from the root to a node. |
-| `<ludi/tree/algorithm.hpp>` | `perft`, the number of action sequences of a given length from a state, and `divide`, the same count split by the first action. |
+| `<ludi/tree/algorithm.hpp>` | `perft`, the number of action sequences of a given length from a state, `divide`, the same count split by the first action, and `perft_depths`, the counts at each depth of a schedule. |
+| `<ludi/tree/search.hpp>` | `principal_variation_search`, an alpha-beta search over any transition, given an evaluation, a score for the ends of play and a transposition table; the scores it returns, which count the plies to a win or a loss; and `transposition`, what the table remembers of a state. |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) builds the library itself.
 
