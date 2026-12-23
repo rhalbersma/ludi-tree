@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Make `perft` `noexcept` where the transition's `actions`, `size` and `result` are.
 - Take the namespace `ludi::tree`, and `ludi::tree::detail` for the internals, as each ludi library's namespace follows
   its headers' path.
 - Seed the library from tabula's game layer, as rhalbersma/tabula left it: the `transition` and `game` concepts, with
