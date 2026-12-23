@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `<ludi/tree/search.hpp>`, dctl's search without the draughts: `principal_variation_search`, scores that count the
+  plies to a win or a loss, and `transposition`. Its lines run from the root on, where dctl's ran backwards.
+- Add `perft_depths`, the perfts at each depth of a schedule, for a test to compare with the known counts.
 - Make `perft` `noexcept` where the transition's `actions`, `size` and `result` are.
 - Take the namespace `ludi::tree`, and `ludi::tree::detail` for the internals, as each ludi library's namespace follows
   its headers' path.

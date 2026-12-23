@@ -3,14 +3,15 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/tree/algorithm/perft.hpp> // divide, perft
+#include <ludi/tree/algorithm/perft.hpp> // divide, perft, perft_depths
 #include <test/games/connect_four.hpp>   // state, transition
 #include <test/games/take_away.hpp>      // transition
-#include <boost/test/unit_test.hpp>      // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
+#include <boost/test/unit_test.hpp>      // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_EQUAL_COLLECTIONS
 #include <array>                         // array
 #include <cstddef>                       // size_t
 #include <numeric>                       // accumulate
 #include <ranges>                        // iota
+#include <vector>                        // vector
 
 using namespace ludi::tree;
 using namespace games;
@@ -25,9 +26,15 @@ BOOST_AUTO_TEST_CASE(ConnectFourMatchesTheKnownCounts)
         constexpr auto t        = connect_four::transition{};
         constexpr auto expected = std::array<std::size_t, 9>{1, 7, 49, 343, 2'401, 16'807, 117'649, 823'536, 5'673'234};
         static_assert(perft(t, connect_four::state{}, 2) == expected[2]);
-        for (auto const depth : std::views::iota(0UZ, expected.size())) {
-                BOOST_CHECK_EQUAL(perft(t, connect_four::state{}, depth), expected[depth]);
-        }
+        auto const leaves = perft_depths(t, connect_four::state{}, std::views::iota(0UZ, expected.size()));
+        BOOST_CHECK_EQUAL_COLLECTIONS(leaves.begin(), leaves.end(), expected.begin(), expected.end());
+}
+
+BOOST_AUTO_TEST_CASE(PerftDepthsFollowsItsSchedule)
+{
+        constexpr auto t = take_away::transition{};
+        BOOST_CHECK((perft_depths(t, 9, std::vector{3, 0, 1}) == std::vector{27UZ, 1UZ, 3UZ}));
+        BOOST_CHECK(perft_depths(t, 9, std::vector<int>{}).empty());
 }
 
 // Every sequence of takes while the heap lasts, and those that sum to at most the heap once it can run out.

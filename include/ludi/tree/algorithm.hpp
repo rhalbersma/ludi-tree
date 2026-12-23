@@ -6,6 +6,6 @@
 #ifndef LUDI_TREE_ALGORITHM_HPP
 #define LUDI_TREE_ALGORITHM_HPP
 
-#include <ludi/tree/algorithm/perft.hpp> // IWYU pragma: export; divide, perft
+#include <ludi/tree/algorithm/perft.hpp> // IWYU pragma: export; divide, perft, perft_depths
 
 #endif // LUDI_TREE_ALGORITHM_HPP

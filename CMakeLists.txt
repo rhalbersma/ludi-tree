@@ -46,11 +46,18 @@ target_sources(
         include/ludi/tree/concepts.hpp
         include/ludi/tree/concepts/game.hpp
         include/ludi/tree/concepts/transition.hpp
+        include/ludi/tree/detail/node.hpp
+        include/ludi/tree/detail/score.hpp
         include/ludi/tree/detail/sized_range_of.hpp
         include/ludi/tree/detail/transition.hpp
+        include/ludi/tree/detail/transposition.hpp
         include/ludi/tree/node.hpp
         include/ludi/tree/node/history.hpp
         include/ludi/tree/node/node.hpp
+        include/ludi/tree/search.hpp
+        include/ludi/tree/search/principal_variation.hpp
+        include/ludi/tree/search/score.hpp
+        include/ludi/tree/search/transposition.hpp
 )
 
 # Tests (and their Boost.Test dependency) only exist when ludi-tree itself is
