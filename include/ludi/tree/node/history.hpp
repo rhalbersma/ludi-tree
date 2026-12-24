@@ -6,10 +6,11 @@
 #ifndef LUDI_TREE_NODE_HISTORY_HPP
 #define LUDI_TREE_NODE_HISTORY_HPP
 
-#include <algorithm> // reverse
+#include <algorithm> // any_of, reverse
+#include <concepts>  // predicate
 #include <cstddef>   // ptrdiff_t, size_t
 #include <iterator>  // forward_iterator_tag
-#include <ranges>    // enable_borrowed_range, view_interface, views::take
+#include <ranges>    // enable_borrowed_range, view_interface, views::take, views::take_while
 #include <vector>    // vector
 
 namespace ludi::tree {
@@ -109,6 +110,19 @@ template<class Node>
         }
         std::ranges::reverse(actions);
         return actions;
+}
+
+// Whether a node's state occurred before on the way from the root, as their hashes tell. An action that is not reversible,
+// such as a capture, leaves states that no later action returns to, so the search for one ends there.
+// https://www.chessprogramming.org/Repetitions
+template<class Node, std::predicate<typename Node::action_type const&> Reversible>
+[[nodiscard]] constexpr auto is_repetition(Node const& n, Reversible reversible)
+        -> bool
+{
+        auto const is_reversible = [&](Node const& m) -> bool { return m.action() and reversible(*m.action()); };
+        return std::ranges::any_of(history_view(&n) | std::views::take_while(is_reversible), [&](Node const& m) -> bool {
+                return m.parent()->hash() == n.hash();
+        });
 }
 
 } // namespace ludi::tree

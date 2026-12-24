@@ -12,8 +12,9 @@
 #include <array>                             // array
 #include <compare>                           // strong_ordering
 #include <cstddef>                           // size_t
-#include <cstdint>                           // uint8_t
+#include <cstdint>                           // uint8_t, uint64_t
 #include <ranges>                            // iota
+#include <utility>                           // to_underlying
 #include <vector>                            // vector
 
 namespace games::connect_four {
@@ -129,6 +130,62 @@ struct transition
 };
 
 static_assert(ludi::tree::transition<transition>);
+
+// A random key for every disc on every square and one for the side to move, xored.
+struct zobrist
+{
+        [[nodiscard]] constexpr auto operator()(state const& s) const noexcept
+                -> std::uint64_t
+        {
+                auto hash = side_key(s.side);
+                for (auto const file : std::views::iota(0, files)) {
+                        for (auto const rank : std::views::iota(0, s.heights[static_cast<std::size_t>(file)])) {
+                                hash ^= disc_key(file, rank, s.at(file, rank));
+                        }
+                }
+                return hash;
+        }
+
+        // The disc that is dropped, and the turn that passes.
+        [[nodiscard]] constexpr auto operator()(state const& s, int file) const noexcept
+                -> std::uint64_t
+        {
+                return disc_key(file, s.heights[static_cast<std::size_t>(file)], s.side) ^ side_key(player::first) ^ side_key(player::second);
+        }
+
+private:
+        // https://prng.di.unimi.it/splitmix64.c
+        [[nodiscard]] static constexpr auto key(int index) noexcept
+                -> std::uint64_t
+        {
+                auto z = static_cast<std::uint64_t>(index + 1) * 0x9e37'79b9'7f4a'7c15;
+                z      = (z ^ (z >> 30U)) * 0xbf58'476d'1ce4'e5b9;
+                z      = (z ^ (z >> 27U)) * 0x94d0'49bb'1331'11eb;
+                return z ^ (z >> 31U);
+        }
+
+        [[nodiscard]] static constexpr auto side_key(player p) noexcept
+                -> std::uint64_t
+        {
+                return key(std::to_underlying(p));
+        }
+
+        [[nodiscard]] static constexpr auto disc_key(int file, int rank, player p) noexcept
+                -> std::uint64_t
+        {
+                return key((((((file + 1) * ranks) + rank) * 3) + std::to_underlying(p)));
+        }
+};
+
+// The same hash of a state, computed whole each time.
+struct whole_zobrist
+{
+        [[nodiscard]] constexpr auto operator()(state const& s) const noexcept
+                -> std::uint64_t
+        {
+                return zobrist()(s);
+        }
+};
 
 // Connect Four: play starts on an empty board and ends in a line of four, which wins, or a full board, which draws.
 struct game

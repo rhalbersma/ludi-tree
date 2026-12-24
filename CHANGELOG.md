@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Let a `node_view` keep its state's hash, computed on first use: from its parent's by what the action changed where the
+  hash can tell, as Zobrist hashing can, and whole otherwise. `principal_variation_search` takes the hash as an argument
+  and looks its table up by it, so a `transposition_table` finds and inserts by a 64-bit hash instead of by a state.
+- Add `is_repetition`, whether a node's state occurred before on the way from the root, by those hashes.
 - Add `<ludi/tree/search.hpp>`, dctl's search without the draughts: `principal_variation_search`, scores that count the
   plies to a win or a loss, and `transposition`. Its lines run from the root on, where dctl's ran backwards.
 - Add `perft_depths`, the perfts at each depth of a schedule, for a test to compare with the known counts.

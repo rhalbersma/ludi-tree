@@ -67,6 +67,25 @@ BOOST_AUTO_TEST_CASE(CutsOffOnTheSideItBounds)
         BOOST_CHECK(not cuts(bound::exact, 4, 6));
 }
 
+BOOST_AUTO_TEST_CASE(CutsOffADeeperSearchByAWinOrALossItProved)
+{
+        auto const cuts = [](int value, bound b, int searched, int alpha, int beta) -> bool { return transposition(value, b, searched, 0).to_depth(20).is_cutoff(alpha, beta); };
+
+        // An evaluation tells nothing about a deeper search.
+        BOOST_CHECK(not cuts(5, bound::exact, 19, 5, 9));
+        BOOST_CHECK(not cuts(5, bound::exact, 19, 1, 5));
+
+        // A win in nine is one at any depth, but only a search to nine plies rules out a win in seven.
+        BOOST_CHECK(cuts(win_value(9), bound::lower, 4, 0, win_value(9)));
+        BOOST_CHECK(not cuts(win_value(9), bound::upper, 4, win_value(9), win_value(7)));
+        BOOST_CHECK(cuts(win_value(9), bound::upper, 9, win_value(9), win_value(7)));
+
+        // Likewise for a loss in eight, and one in six.
+        BOOST_CHECK(cuts(loss_value(8), bound::upper, 4, loss_value(8), 0));
+        BOOST_CHECK(not cuts(loss_value(8), bound::lower, 4, loss_value(6), loss_value(8)));
+        BOOST_CHECK(cuts(loss_value(8), bound::lower, 8, loss_value(6), loss_value(8)));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 BOOST_AUTO_TEST_SUITE_END()
 BOOST_AUTO_TEST_SUITE_END()

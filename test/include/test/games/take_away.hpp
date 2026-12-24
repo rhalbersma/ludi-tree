@@ -8,6 +8,7 @@
 
 #include <algorithm> // min
 #include <cstddef>   // size_t
+#include <cstdint>   // uint64_t
 #include <ranges>    // iota, iota_view
 
 namespace games::take_away {
@@ -42,6 +43,16 @@ struct transition
                 -> int
         {
                 return heap - taken;
+        }
+};
+
+// The heap is its own hash.
+struct hash
+{
+        [[nodiscard]] constexpr auto operator()(int heap) const noexcept
+                -> std::uint64_t
+        {
+                return static_cast<std::uint64_t>(heap);
         }
 };
 
