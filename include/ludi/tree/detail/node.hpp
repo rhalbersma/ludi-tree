@@ -118,11 +118,11 @@ public:
                 , m_ply(parent->m_ply + 1)
         {}
 
-        // Whether either's hash was asked for makes no difference.
+        // The parent tells the ply, and whether either's hash was asked for makes no difference.
         [[nodiscard]] friend constexpr auto operator==(node_view const& lhs, node_view const& rhs) noexcept
                 -> bool
         {
-                return lhs.m_state == rhs.m_state and lhs.m_action == rhs.m_action and lhs.m_parent == rhs.m_parent and lhs.m_ply == rhs.m_ply;
+                return lhs.m_state == rhs.m_state and lhs.m_action == rhs.m_action and lhs.m_parent == rhs.m_parent;
         }
 
         [[nodiscard]] constexpr auto state() const noexcept

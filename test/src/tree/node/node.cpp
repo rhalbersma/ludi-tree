@@ -38,6 +38,21 @@ BOOST_AUTO_TEST_CASE(NodesAndViewsAreRegular)
         BOOST_CHECK(connect_four_view(&s) == connect_four_view(&s));
 }
 
+BOOST_AUTO_TEST_CASE(ViewsDifferByStateActionOrParent)
+{
+        connect_four::state const s;
+        connect_four::state const t;
+        auto const a     = 3;
+        auto const b     = 3;
+        auto const root  = connect_four_view(&s);
+        auto const other = connect_four_view(&t);
+        auto const child = connect_four_view(&t, &a, &root);
+        BOOST_CHECK(child == connect_four_view(&t, &a, &root));
+        BOOST_CHECK(root != other);
+        BOOST_CHECK(child != connect_four_view(&t, &b, &root));
+        BOOST_CHECK(child != connect_four_view(&t, &a, &other));
+}
+
 BOOST_AUTO_TEST_CASE(TheRootIsReachedByNoAction)
 {
         auto const root = connect_four_node(connect_four::state{});
