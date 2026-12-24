@@ -4,6 +4,7 @@
 
 - Declare the lists of actions in `perft` and `principal_variation_search` with xstd-misc's `[[XSTD_INDETERMINATE]]`, so
   that GCC does not write over a list's unused storage in C++26. The library depends on xstd-misc for it.
+- Count perfts in `std::uint64_t` rather than `std::size_t`, which they outgrow on a 32-bit target.
 - Let a `node_view` keep its state's hash, computed on first use: from its parent's by what the action changed where the
   hash can tell, as Zobrist hashing can, and whole otherwise. `principal_variation_search` takes the hash as an argument
   and looks its table up by it, so a `transposition_table` finds and inserts by a 64-bit hash instead of by a state.
