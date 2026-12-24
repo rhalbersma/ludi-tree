@@ -14,6 +14,7 @@
 #include <cstddef>                           // size_t
 #include <cstdint>                           // uint8_t, uint64_t
 #include <ranges>                            // iota
+#include <utility>                           // to_underlying
 #include <vector>                            // vector
 
 namespace games::connect_four {
@@ -166,13 +167,13 @@ private:
         [[nodiscard]] static constexpr auto side_key(player p) noexcept
                 -> std::uint64_t
         {
-                return key(static_cast<int>(p));
+                return key(std::to_underlying(p));
         }
 
         [[nodiscard]] static constexpr auto disc_key(int file, int rank, player p) noexcept
                 -> std::uint64_t
         {
-                return key((((((file + 1) * ranks) + rank) * 3) + static_cast<int>(p)));
+                return key((((((file + 1) * ranks) + rank) * 3) + std::to_underlying(p)));
         }
 };
 

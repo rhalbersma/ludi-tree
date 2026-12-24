@@ -8,7 +8,7 @@
 
 #include <ludi/tree/detail/transition.hpp>    // transition, transition_action_t, transition_state_t
 #include <ludi/tree/detail/node.hpp>          // node_view, state_hash
-#include <ludi/tree/detail/score.hpp>         // infinity, is_mate, loss_value, squeeze, stretch, win_value
+#include <ludi/tree/detail/score.hpp>         // infinity, loss_value, squeeze, stretch, win_value
 #include <ludi/tree/detail/transposition.hpp> // bound_of, transposition, transposition_table
 #include <algorithm>                          // max
 #include <concepts>                           // convertible_to
@@ -139,7 +139,7 @@ private:
                         return m_evaluate(n.state());
                 }
                 auto const entry = find(n);
-                if (entry and (entry->depth() >= depth or is_mate(entry->value())) and entry->is_cutoff(alpha, beta)) {
+                if (entry and entry->to_depth(depth).is_cutoff(alpha, beta)) {
                         return entry->value();
                 }
 

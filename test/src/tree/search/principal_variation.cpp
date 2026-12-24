@@ -7,8 +7,9 @@
 #include <ludi/tree/node/history.hpp>               // history_view, is_repetition
 #include <ludi/tree/search/principal_variation.hpp> // principal_variation_search
 #include <ludi/tree/search/score.hpp>               // draw_value, infinity, is_loss, is_win, loss_value, squeeze, win_value
-#include <ludi/tree/search/transposition.hpp>       // transposition
+#include <ludi/tree/search/transposition.hpp>       // bound, transposition
 #include <test/games/connect_four.hpp>              // files, player, ranks, state, transition, whole_zobrist, zobrist
+#include <test/games/countdown.hpp>                 // root, transition, two_wins
 #include <test/games/needle.hpp>                    // transition
 #include <test/games/ring.hpp>                      // transition
 #include <test/games/take_away.hpp>                 // hash, transition
@@ -201,6 +202,17 @@ BOOST_AUTO_TEST_CASE(ConnectFourAgreesWithNegamaxHashingEachStateWhole)
 {
         check_connect_four<map_table, connect_four::whole_zobrist>({}, 5);
         check_connect_four<map_table, connect_four::whole_zobrist>({3, 0, 3, 0, 2}, 5);
+}
+
+// A table can hold a win in nine from a search of four plies, which did not see the win in seven. It tells a deeper search
+// nothing about a faster win, so the root still wins in nine plies rather than in eleven.
+BOOST_AUTO_TEST_CASE(FindsAFasterWinThanAShallowSearchRemembers)
+{
+        auto table = map_table();
+        table.insert(countdown::two_wins, transposition(win_value(9), bound::upper, 4, 0));
+        table.insert(countdown::root, transposition(draw_value(), bound::exact, 1, 0));
+        auto search = principal_variation_search(countdown::transition{}, [](int) -> int { return draw_value(); }, [](auto const& n) -> std::optional<int> { return end_of_heap(n.state()); }, take_away::hash{}, table);
+        BOOST_CHECK_EQUAL(search(countdown::root, 11).value, win_value(9));
 }
 
 // Two discs in the middle with both sides open: a third makes a double threat, and the fourth wins at ply 3.

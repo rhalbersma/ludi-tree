@@ -6,12 +6,13 @@
 #ifndef LUDI_TREE_DETAIL_TRANSPOSITION_HPP
 #define LUDI_TREE_DETAIL_TRANSPOSITION_HPP
 
-#include <algorithm> // min
-#include <concepts>  // convertible_to
-#include <cstddef>   // size_t
-#include <cstdint>   // int16_t, uint8_t, uint16_t, uint64_t
-#include <optional>  // nullopt, optional
-#include <utility>   // to_underlying
+#include <ludi/tree/detail/score.hpp> // is_loss, is_win, loss_ply, win_ply
+#include <algorithm>                  // min
+#include <concepts>                   // convertible_to
+#include <cstddef>                    // size_t
+#include <cstdint>                    // int16_t, uint8_t, uint16_t, uint64_t
+#include <optional>                   // nullopt, optional
+#include <utility>                    // to_underlying
 
 namespace ludi::tree {
 
@@ -88,6 +89,22 @@ public:
         {
                 return ((m_bound & std::to_underlying(ludi::tree::bound::upper)) != 0 and value() <= alpha) or
                        ((m_bound & std::to_underlying(ludi::tree::bound::lower)) != 0 and beta <= value());
+        }
+
+        // What this tells about a search to a depth. A shallower search has still proved a win or a loss, but rules out a
+        // faster one only if it went as deep as the win or the loss itself. A score short of those tells nothing.
+        [[nodiscard]] constexpr auto to_depth(int depth) const noexcept
+                -> transposition
+        {
+                auto const proves_win  = is_win(value());
+                auto const proves_loss = is_loss(value());
+                if (this->depth() >= depth or (proves_win and this->depth() >= win_ply(value())) or (proves_loss and this->depth() >= loss_ply(value()))) {
+                        return *this;
+                }
+                auto const proved = (proves_win ? std::to_underlying(ludi::tree::bound::lower) : 0U) | (proves_loss ? std::to_underlying(ludi::tree::bound::upper) : 0U);
+                auto result       = *this;
+                result.m_bound    = static_cast<std::uint16_t>(m_bound & proved & 3U);
+                return result;
         }
 };
 
