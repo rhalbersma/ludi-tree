@@ -60,6 +60,20 @@ target_sources(
         include/ludi/tree/search/transposition.hpp
 )
 
+# Prefer an installed xstd-misc so install(EXPORT) can record it as a dependency; a FetchContent build tree cannot be exported.
+find_package(xstd-misc 0.3.0 CONFIG QUIET)
+if(NOT xstd-misc_FOUND)
+    include(FetchContent)
+    FetchContent_Declare(
+        xstd-misc
+        GIT_REPOSITORY https://github.com/rhalbersma/xstd-misc.git
+        GIT_TAG 7cc8b62973bbbd28ef0552b08b9b134507daaab5 # XSTD_INDETERMINATE, after v0.4.1
+        SYSTEM
+    )
+    FetchContent_MakeAvailable(xstd-misc)
+endif()
+target_link_libraries(${PROJECT_NAME} INTERFACE xstd::misc)
+
 # Tests (and their Boost.Test dependency) only exist when ludi-tree itself is
 # being developed. Consumers vendoring this directory via add_subdirectory or
 # FetchContent get just the header-only target, with no BUILD_TESTING

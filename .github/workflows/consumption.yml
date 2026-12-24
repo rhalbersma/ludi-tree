@@ -23,3 +23,7 @@ jobs:
   # The installed package, found and built against by a consumer of each of CMake's three kinds.
   consumption:
     uses: rhalbersma/cpp-ci/.github/workflows/consumption.yml@77831900f20dea6fc2fac3b027596a1357049f8e # v0.25.0
+    with:
+      # The revision CMakeLists.txt pins; install(EXPORT) cannot export a FetchContent build tree.
+      dependency_repos: |
+        https://github.com/rhalbersma/xstd-misc.git 7cc8b62973bbbd28ef0552b08b9b134507daaab5

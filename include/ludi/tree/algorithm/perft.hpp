@@ -6,12 +6,13 @@
 #ifndef LUDI_TREE_ALGORITHM_PERFT_HPP
 #define LUDI_TREE_ALGORITHM_PERFT_HPP
 
-#include <ludi/tree/detail/transition.hpp> // transition, transition_action_t, transition_state_t
-#include <concepts>                        // convertible_to
-#include <cstddef>                         // size_t
-#include <ranges>                          // input_range, range_reference_t
-#include <utility>                         // declval, pair
-#include <vector>                          // vector
+#include <ludi/tree/detail/transition.hpp>        // transition, transition_action_t, transition_state_t
+#include <xstd/misc/attributes/indeterminate.hpp> // XSTD_INDETERMINATE
+#include <concepts>                               // convertible_to
+#include <cstddef>                                // size_t
+#include <ranges>                                 // input_range, range_reference_t
+#include <utility>                                // declval, pair
+#include <vector>                                 // vector
 
 namespace ludi::tree {
 
@@ -28,8 +29,9 @@ template<transition T>
                 return t.size(s);
         }
         // Named: MSVC's constant evaluation destroys a range-for's prvalue range twice when recursing.
-        auto const actions = t.actions(s);
-        auto leaves        = 0UZ;
+        // Unwritten where the transition leaves it so: C++26 would have a list that holds its actions in place cleared first.
+        [[XSTD_INDETERMINATE]] auto const actions = t.actions(s);
+        auto leaves                               = 0UZ;
         for (auto const& a : actions) {
                 leaves += perft(t, t.result(s, a), depth - 1);
         }

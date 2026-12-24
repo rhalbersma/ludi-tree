@@ -71,7 +71,8 @@ python3 -I "$(tools/cpp-ci.sh)/.github/actions/audit/stubs.py" --write
 
 ## Test suite requirements
 
-The library itself needs no dependency. Its test suite does, and none of it is needed to *use* ludi-tree:
+The library itself needs only xstd-misc, which CMake fetches where it is not installed. Its test suite needs more, none
+of it needed to *use* ludi-tree:
 
 | Tool | Needed for | Notes |
 | :--- | :--------- | :---- |

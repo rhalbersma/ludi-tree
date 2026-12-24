@@ -12,8 +12,9 @@ naming the state each one results in, and a `game` by adding whose turn it is, w
 end is worth. Over those two concepts the library builds search-tree nodes, the path from the root to a node, and
 `perft` and `divide`, the leaf counts that validate a move generator. The names follow Russell and Norvig's
 *Artificial Intelligence: A Modern Approach*, and the generic algorithms over an implicit graph follow the spirit of
-[Boost.Graph](https://www.boost.org/doc/libs/latest/libs/graph/). The library depends on the standard library alone,
-relies on the [C++23](https://wg21.link/N4950) standard, and every public API is in namespace `ludi::tree`.
+[Boost.Graph](https://www.boost.org/doc/libs/latest/libs/graph/). The library relies on the
+[C++23](https://wg21.link/N4950) standard and on [xstd-misc](https://github.com/rhalbersma/xstd-misc), which is
+header-only too, and every public API is in namespace `ludi::tree`.
 
 ludi-tree is one of the ludi libraries for board games, beside [ludi-geom](https://github.com/rhalbersma/ludi-geom),
 which holds board geometry.
@@ -106,9 +107,9 @@ target_link_libraries(my_target PRIVATE ludi::tree)
 ```
 
 `find_package(ludi-tree CONFIG REQUIRED)` and `add_subdirectory(external/ludi-tree)` provide the same `ludi::tree`
-target, which brings no dependency. Tests are built only when ludi-tree is the top-level project, so a `FetchContent`
-or `add_subdirectory` consumer never needs their [Boost.Test](https://www.boost.org/doc/libs/latest/libs/test/)
-dependency.
+target, which brings in `xstd::misc`, from an installed xstd-misc if there is one and fetched otherwise. Tests are
+built only when ludi-tree is the top-level project, so a `FetchContent` or `add_subdirectory` consumer never needs
+their [Boost.Test](https://www.boost.org/doc/libs/latest/libs/test/) dependency.
 
 ## Continuous Integration
 
