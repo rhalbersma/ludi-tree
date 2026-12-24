@@ -6,6 +6,6 @@
 #ifndef LUDI_TREE_NODE_NODE_HPP
 #define LUDI_TREE_NODE_NODE_HPP
 
-#include <ludi/tree/detail/node.hpp> // IWYU pragma: export; expand, node, node_view
+#include <ludi/tree/detail/node.hpp> // IWYU pragma: export; expand, incremental_state_hash, no_hash, node, node_view, state_hash
 
 #endif // LUDI_TREE_NODE_NODE_HPP

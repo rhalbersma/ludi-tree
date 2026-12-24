@@ -4,17 +4,19 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/tree/concepts/transition.hpp>        // transition, transition_state_t
-#include <ludi/tree/node/history.hpp>               // history_view
+#include <ludi/tree/node/history.hpp>               // history_view, is_repetition
 #include <ludi/tree/search/principal_variation.hpp> // principal_variation_search
 #include <ludi/tree/search/score.hpp>               // draw_value, infinity, is_loss, is_win, loss_value, squeeze, win_value
 #include <ludi/tree/search/transposition.hpp>       // transposition
-#include <test/games/connect_four.hpp>              // files, player, ranks, state, transition
+#include <test/games/connect_four.hpp>              // files, player, ranks, state, transition, whole_zobrist, zobrist
 #include <test/games/needle.hpp>                    // transition
-#include <test/games/take_away.hpp>                 // transition
+#include <test/games/ring.hpp>                      // transition
+#include <test/games/take_away.hpp>                 // hash, transition
 #include <boost/test/unit_test.hpp>                 // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_LT
 #include <algorithm>                                // max, min
 #include <concepts>                                 // same_as
 #include <cstddef>                                  // size_t
+#include <cstdint>                                  // uint64_t
 #include <map>                                      // map
 #include <optional>                                 // nullopt, optional
 #include <ranges>                                   // iota
@@ -30,36 +32,34 @@ BOOST_AUTO_TEST_SUITE(PrincipalVariation)
 namespace {
 
 // Remembers every state.
-template<class State>
 class map_table
 {
-        std::map<State, transposition> m_map;
+        std::map<std::uint64_t, transposition> m_map;
 
 public:
-        [[nodiscard]] auto find(State const& s) const
+        [[nodiscard]] auto find(std::uint64_t hash) const
                 -> transposition const*
         {
-                auto const it = m_map.find(s);
+                auto const it = m_map.find(hash);
                 return it != m_map.end() ? &it->second : nullptr;
         }
 
-        void insert(State const& s, transposition const& t)
+        void insert(std::uint64_t hash, transposition const& t)
         {
-                m_map.insert_or_assign(s, t);
+                m_map.insert_or_assign(hash, t);
         }
 };
 
 // Forgets every state.
-template<class State>
 struct no_table
 {
-        [[nodiscard]] auto find(State const& /* s */) const noexcept
+        [[nodiscard]] auto find(std::uint64_t /* hash */) const noexcept
                 -> transposition const*
         {
                 return nullptr;
         }
 
-        void insert(State const& /* s */, transposition const& /* t */) noexcept {}
+        void insert(std::uint64_t /* hash */, transposition const& /* t */) noexcept {}
 };
 
 // The definition of a score, which the search has to find while visiting fewer states.
@@ -120,12 +120,12 @@ constexpr auto centrality = [](connect_four::state const& s) -> int {
         return sum;
 };
 
-template<class Table>
+template<class Table, class Hash = connect_four::zobrist>
 void check_connect_four(std::vector<int> const& opening, int depth)
 {
         auto const t     = connect_four::transition{};
         auto const start = replay(t, connect_four::state{}, opening);
-        auto search      = principal_variation_search(t, centrality, [](auto const& n) -> std::optional<int> { return end_of_line(n.state()); }, Table{});
+        auto search      = principal_variation_search(t, centrality, [](auto const& n) -> std::optional<int> { return end_of_line(n.state()); }, Hash{}, Table{});
         for (auto const d : std::views::iota(0, depth + 1)) {
                 auto nodes          = 0UZ;
                 auto const expected = negamax(t, start, d, centrality, end_of_line, nodes);
@@ -141,7 +141,7 @@ void check_connect_four(std::vector<int> const& opening, int depth)
                 for ([[maybe_unused]] auto const& a : found.actions) {
                         value = -squeeze(value);
                 }
-                if (std::same_as<Table, no_table<connect_four::state>>) {
+                if (std::same_as<Table, no_table>) {
                         BOOST_CHECK_EQUAL(value, found.value);
                 }
         }
@@ -155,14 +155,14 @@ BOOST_AUTO_TEST_CASE(TakeAwayIsLostOnMultiplesOfFour)
         auto const t        = take_away::transition{};
         auto const evaluate = [](int) -> int { return draw_value(); };
         for (auto const heap : std::views::iota(0, 21)) {
-                auto search      = principal_variation_search(t, evaluate, [](auto const& n) -> std::optional<int> { return end_of_heap(n.state()); }, map_table<int>{});
+                auto search      = principal_variation_search(t, evaluate, [](auto const& n) -> std::optional<int> { return end_of_heap(n.state()); }, take_away::hash{}, map_table{});
                 auto nodes       = 0UZ;
                 auto const found = search(heap, heap);
                 BOOST_CHECK_EQUAL(found.value, negamax(t, heap, heap, evaluate, end_of_heap, nodes));
                 BOOST_CHECK_EQUAL(is_loss(found.value), heap % 4 == 0);
                 BOOST_CHECK_EQUAL(is_win(found.value), heap % 4 != 0);
                 if (heap != 0) {
-                        BOOST_CHECK(search.table().find(heap) != nullptr);
+                        BOOST_CHECK(search.table().find(take_away::hash()(heap)) != nullptr);
                 }
         }
 }
@@ -174,7 +174,7 @@ BOOST_AUTO_TEST_CASE(MisereTakeAwayIsLostOneAboveMultiplesOfFour)
         auto const t        = take_away::transition{};
         auto const evaluate = [](int) -> int { return draw_value(); };
         for (auto const heap : std::views::iota(0, 21)) {
-                auto search      = principal_variation_search(t, evaluate, [](auto const& n) -> std::optional<int> { return end_of_misere_heap(n.state()); }, map_table<int>{});
+                auto search      = principal_variation_search(t, evaluate, [](auto const& n) -> std::optional<int> { return end_of_misere_heap(n.state()); }, take_away::hash{}, map_table{});
                 auto nodes       = 0UZ;
                 auto const found = search(heap, heap);
                 BOOST_CHECK_EQUAL(found.value, negamax(t, heap, heap, evaluate, end_of_misere_heap, nodes));
@@ -185,16 +185,22 @@ BOOST_AUTO_TEST_CASE(MisereTakeAwayIsLostOneAboveMultiplesOfFour)
 
 BOOST_AUTO_TEST_CASE(ConnectFourAgreesWithNegamaxWithoutATable)
 {
-        check_connect_four<no_table<connect_four::state>>({}, 5);
-        check_connect_four<no_table<connect_four::state>>({3, 0, 3, 0}, 5);
-        check_connect_four<no_table<connect_four::state>>({3, 0, 3, 0, 2}, 5);
+        check_connect_four<no_table>({}, 5);
+        check_connect_four<no_table>({3, 0, 3, 0}, 5);
+        check_connect_four<no_table>({3, 0, 3, 0, 2}, 5);
 }
 
 BOOST_AUTO_TEST_CASE(ConnectFourAgreesWithNegamaxWithATable)
 {
-        check_connect_four<map_table<connect_four::state>>({}, 5);
-        check_connect_four<map_table<connect_four::state>>({3, 0, 3, 0}, 5);
-        check_connect_four<map_table<connect_four::state>>({3, 0, 3, 0, 2}, 5);
+        check_connect_four<map_table>({}, 5);
+        check_connect_four<map_table>({3, 0, 3, 0}, 5);
+        check_connect_four<map_table>({3, 0, 3, 0, 2}, 5);
+}
+
+BOOST_AUTO_TEST_CASE(ConnectFourAgreesWithNegamaxHashingEachStateWhole)
+{
+        check_connect_four<map_table, connect_four::whole_zobrist>({}, 5);
+        check_connect_four<map_table, connect_four::whole_zobrist>({3, 0, 3, 0, 2}, 5);
 }
 
 // Two discs in the middle with both sides open: a third makes a double threat, and the fourth wins at ply 3.
@@ -202,7 +208,7 @@ BOOST_AUTO_TEST_CASE(FindsTheLineToAWin)
 {
         auto const t     = connect_four::transition{};
         auto const start = replay(t, connect_four::state{}, std::vector<int>{3, 3, 2, 2});
-        auto search      = principal_variation_search(t, centrality, [](auto const& n) -> std::optional<int> { return end_of_line(n.state()); }, no_table<connect_four::state>{});
+        auto search      = principal_variation_search(t, centrality, [](auto const& n) -> std::optional<int> { return end_of_line(n.state()); }, connect_four::zobrist{}, no_table{});
         auto const found = search(start, 4);
         BOOST_CHECK_EQUAL(found.value, win_value(3));
         BOOST_CHECK_EQUAL(found.actions.size(), 3);
@@ -217,12 +223,12 @@ BOOST_AUTO_TEST_CASE(FindsABestActionTheTableCannotHold)
                 case needle::transition::won:   return loss_value(0);
                 case needle::transition::drawn: return draw_value();
                 default:                     return std::nullopt;
-                } }, map_table<int>{});
+                } }, take_away::hash{}, map_table{});
         for (auto const depth : std::views::iota(1, 5)) {
                 auto const found = search(needle::transition::start, depth);
                 BOOST_CHECK_EQUAL(found.value, win_value(1));
                 BOOST_CHECK(found.actions == std::vector{needle::transition::winner});
-                auto const* const entry = search.table().find(needle::transition::start);
+                auto const* const entry = search.table().find(take_away::hash()(needle::transition::start));
                 BOOST_CHECK(entry != nullptr and not entry->index());
         }
 }
@@ -233,9 +239,21 @@ BOOST_AUTO_TEST_CASE(TerminalSeesTheHistoryOfANode)
         auto longest = 0UZ;
         auto search  = principal_variation_search(take_away::transition{}, [](int) -> int { return draw_value(); }, [&](auto const& n) -> std::optional<int> {
                 longest = std::max(longest, history_view(&n).size());
-                return end_of_heap(n.state()); }, no_table<int>{});
+                return end_of_heap(n.state()); }, take_away::hash{}, no_table{});
         static_cast<void>(search(9, 5));
         BOOST_CHECK_EQUAL(longest, 6);
+}
+
+// A ring of states that nobody can leave: walking on forever repeats, so a search that scores repetitions as draws ends.
+BOOST_AUTO_TEST_CASE(TerminalCanScoreARepetition)
+{
+        constexpr auto size = 3;
+        auto longest        = 0UZ;
+        auto search         = principal_variation_search(ring::transition{.size_of_ring = size}, [](int) -> int { return 1; }, [&](auto const& n) -> std::optional<int> {
+                longest = std::max(longest, n.ply());
+                return is_repetition(n, [](int) -> bool { return true; }) ? std::optional<int>(draw_value()) : std::nullopt; }, take_away::hash{}, no_table{});
+        BOOST_CHECK_EQUAL(search(0, 2 * size).value, draw_value());
+        BOOST_CHECK_EQUAL(longest, size);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

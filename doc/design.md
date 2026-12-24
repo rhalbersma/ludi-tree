@@ -38,3 +38,22 @@ outlives it, as a stack frame of a depth-first search outlives the frames above 
 the searches the library runs, and a node costs no allocation. `node_view` borrows its state and action instead, by pointer
 from the frames of a depth-first search that hold them, so walking down copies nothing. `solution` walks the parent pointers up to the root and returns the actions in the
 order they were played.
+
+## Hashes
+
+A search names a state by a 64-bit hash twice over: to its transposition table, and to `is_repetition` when it looks for
+the state among its ancestors. So the hash belongs to the `node_view`, which computes it on first use and keeps it. Most
+nodes are leaves that nobody asks for a hash, and the rest are asked several times: before their actions are searched,
+after a shallower search of the same state, and to store what was found.
+
+The library defines no hash. A caller passes a function object with `h(s)`, the hash of a state, and perhaps
+`h(s, a)`, what the action `a` changes in the hash of `s`. Given the second, a node's hash is its parent's xored with the
+change, which needs only the state and the action that the node already refers to. Whether that pays is the game's to say:
+where a state is a few words, hashing it whole costs no more, and where it is many, the change is far smaller than
+the state.
+
+Two states of one hash are one state to the search. The table and `is_repetition` compare no states, since by then a
+node's state is all there is to compare with, and copying it into the table would cost more than the 64 bits that make a
+collision too rare to matter. What decides the actions of a state must therefore be part of its hash. Frisian draughts
+shows why: a king may make only so many moves in a row, and a search that leaves their number out of the hash finds wins
+that do not exist.

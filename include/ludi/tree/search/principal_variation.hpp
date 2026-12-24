@@ -7,7 +7,7 @@
 #define LUDI_TREE_SEARCH_PRINCIPAL_VARIATION_HPP
 
 #include <ludi/tree/detail/transition.hpp>    // transition, transition_action_t, transition_state_t
-#include <ludi/tree/detail/node.hpp>          // node_view
+#include <ludi/tree/detail/node.hpp>          // node_view, state_hash
 #include <ludi/tree/detail/score.hpp>         // infinity, is_mate, loss_value, squeeze, stretch, win_value
 #include <ludi/tree/detail/transposition.hpp> // bound_of, transposition, transposition_table
 #include <algorithm>                          // max
@@ -37,16 +37,17 @@ struct principal_variation
 //
 // Terminal scores a node where play ends, by std::nullopt for any other; it sees the node's history, for repetitions, and
 // has to score every state without actions. Evaluate scores a state at the horizon, by neither a loss nor a win.
-template<transition T, class Evaluate, class Terminal, transposition_table<transition_state_t<T>> Table>
+// Hash names a state to the table and to is_repetition: two states of one hash are one state to the search.
+template<transition T, class Evaluate, class Terminal, state_hash<transition_state_t<T>> Hash, transposition_table Table>
         requires std::ranges::random_access_range<decltype(std::declval<T const&>().actions(std::declval<transition_state_t<T> const&>()))> and
                  std::convertible_to<std::invoke_result_t<Evaluate const&, transition_state_t<T> const&>, int> and
-                 std::convertible_to<std::invoke_result_t<Terminal const&, node_view<transition_state_t<T>, transition_action_t<T>> const&>, std::optional<int>>
+                 std::convertible_to<std::invoke_result_t<Terminal const&, node_view<transition_state_t<T>, transition_action_t<T>, Hash> const&>, std::optional<int>>
 class principal_variation_search
 {
 public:
         using state_type  = transition_state_t<T>;
         using action_type = transition_action_t<T>;
-        using node_type   = node_view<state_type, action_type>;
+        using node_type   = node_view<state_type, action_type, Hash>;
 
 private:
         T m_transition;
@@ -57,7 +58,7 @@ private:
         std::size_t m_nodes = 0;
 
 public:
-        [[nodiscard]] constexpr principal_variation_search(T t, Evaluate e, Terminal terminal, Table table)
+        [[nodiscard]] constexpr principal_variation_search(T t, Evaluate e, Terminal terminal, Hash /* hash */, Table table)
                 : m_transition(std::move(t))
                 , m_evaluate(std::move(e))
                 , m_terminal(std::move(terminal))
@@ -94,10 +95,10 @@ private:
                 return line;
         }
 
-        [[nodiscard]] constexpr auto find(state_type const& s) const
+        [[nodiscard]] constexpr auto find(node_type const& n) const
                 -> std::optional<transposition>
         {
-                transposition const* const entry = m_table.find(s);
+                transposition const* const entry = m_table.find(n.hash());
                 return entry != nullptr ? std::optional<transposition>(*entry) : std::nullopt;
         }
 
@@ -110,7 +111,7 @@ private:
                         if (auto const shallower = beta - alpha > 1 ? depth - 2 : depth / 2; shallower > 0) {
                                 static_cast<void>(search(n, alpha, beta, shallower));
                                 m_lines[n.ply()].clear();
-                                entry = find(n.state());
+                                entry = find(n);
                         }
                 }
                 return entry ? entry->index().value_or(0) : 0;
@@ -137,7 +138,7 @@ private:
                 if (depth <= 0) {
                         return m_evaluate(n.state());
                 }
-                auto const entry = find(n.state());
+                auto const entry = find(n);
                 if (entry and (entry->depth() >= depth or is_mate(entry->value())) and entry->is_cutoff(alpha, beta)) {
                         return entry->value();
                 }
@@ -172,13 +173,13 @@ private:
                                 line.insert(line.end(), continuation.begin(), continuation.end());
                         }
                 }
-                m_table.insert(n.state(), transposition(best_value, bound_of(best_value, original_alpha, beta), depth, best_index));
+                m_table.insert(n.hash(), transposition(best_value, bound_of(best_value, original_alpha, beta), depth, best_index));
                 return best_value;
         }
 };
 
-template<class T, class Evaluate, class Terminal, class Table>
-principal_variation_search(T, Evaluate, Terminal, Table) -> principal_variation_search<T, Evaluate, Terminal, Table>;
+template<class T, class Evaluate, class Terminal, class Hash, class Table>
+principal_variation_search(T, Evaluate, Terminal, Hash, Table) -> principal_variation_search<T, Evaluate, Terminal, Hash, Table>;
 
 } // namespace ludi::tree
 

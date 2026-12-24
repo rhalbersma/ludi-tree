@@ -5,11 +5,12 @@
 
 #include <ludi/tree/algorithm/perft.hpp> // perft
 #include <ludi/tree/node/history.hpp>    // history_view, solution
-#include <ludi/tree/node/node.hpp>       // expand, node, node_view
-#include <test/games/connect_four.hpp>   // state, transition
+#include <ludi/tree/node/node.hpp>       // expand, incremental_state_hash, no_hash, node, node_view, state_hash
+#include <test/games/connect_four.hpp>   // state, transition, whole_zobrist, zobrist
 #include <boost/test/unit_test.hpp>      // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
 #include <concepts>                      // regular
 #include <cstddef>                       // size_t
+#include <cstdint>                       // uint64_t
 #include <iterator>                      // next
 #include <ranges>                        // views::iota
 #include <type_traits>                   // is_trivially_copyable_v
@@ -104,6 +105,58 @@ BOOST_AUTO_TEST_CASE(AViewBorrowsItsStateAndActionFromTheFramesAboveIt)
         BOOST_CHECK((solution(grandchild) == std::vector{3, 4}));
         BOOST_CHECK_EQUAL(history_view(&grandchild).size(), 3);
         BOOST_CHECK(&*std::ranges::next(history_view(&grandchild).begin(), 2) == &root);
+}
+
+namespace {
+
+// Counts the states hashed whole and the changes hashed.
+struct counting_zobrist
+{
+        inline static auto states  = 0;
+        inline static auto changes = 0;
+
+        [[nodiscard]] auto operator()(connect_four::state const& s) const noexcept
+                -> std::uint64_t
+        {
+                ++states;
+                return connect_four::zobrist()(s);
+        }
+
+        [[nodiscard]] auto operator()(connect_four::state const& s, int file) const noexcept
+                -> std::uint64_t
+        {
+                ++changes;
+                return connect_four::zobrist()(s, file);
+        }
+};
+
+} // namespace
+
+BOOST_AUTO_TEST_CASE(AViewHashesItsStateOnce)
+{
+        static_assert(incremental_state_hash<connect_four::zobrist, connect_four::state, int>);
+        static_assert(state_hash<connect_four::whole_zobrist, connect_four::state>);
+        static_assert(not incremental_state_hash<connect_four::whole_zobrist, connect_four::state, int>);
+        static_assert(not state_hash<no_hash, connect_four::state>);
+
+        using view       = node_view<connect_four::state, int, counting_zobrist>;
+        constexpr auto t = connect_four::transition{};
+        connect_four::state const s0;
+        auto const file       = 3;
+        auto const root       = view(&s0);
+        auto const s1         = t.result(s0, file);
+        auto const child      = view(&s1, &file, &root);
+        auto const s2         = t.result(s1, file);
+        auto const grandchild = view(&s2, &file, &child);
+        BOOST_CHECK_EQUAL(counting_zobrist::states, 0);
+
+        // The grandchild's hash asks for its ancestors', and each is kept.
+        BOOST_CHECK_EQUAL(grandchild.hash(), connect_four::zobrist()(s2));
+        BOOST_CHECK_EQUAL(child.hash(), connect_four::zobrist()(s1));
+        BOOST_CHECK_EQUAL(root.hash(), connect_four::zobrist()(s0));
+        BOOST_CHECK_EQUAL(counting_zobrist::states, 1);
+        BOOST_CHECK_EQUAL(counting_zobrist::changes, 2);
+        BOOST_CHECK(root == view(&s0));
 }
 
 BOOST_AUTO_TEST_CASE(ARecursiveSearchOverViewsCountsWhatPerftCounts)

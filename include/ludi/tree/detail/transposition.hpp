@@ -9,7 +9,7 @@
 #include <algorithm> // min
 #include <concepts>  // convertible_to
 #include <cstddef>   // size_t
-#include <cstdint>   // int16_t, uint8_t, uint16_t
+#include <cstdint>   // int16_t, uint8_t, uint16_t, uint64_t
 #include <optional>  // nullopt, optional
 #include <utility>   // to_underlying
 
@@ -91,11 +91,12 @@ public:
         }
 };
 
-// Remembers what a search found out about a state, for as long as it cares to: find may forget any state.
-template<class Table, class State>
-concept transposition_table = requires (Table& table, Table const& view, State const& s, transposition const& t) {
-        { view.find(s) } -> std::convertible_to<transposition const*>;
-        table.insert(s, t);
+// Remembers what a search found out about a state, by the state's hash and for as long as it cares to: find may forget
+// any state.
+template<class Table>
+concept transposition_table = requires (Table& table, Table const& view, std::uint64_t hash, transposition const& t) {
+        { view.find(hash) } -> std::convertible_to<transposition const*>;
+        table.insert(hash, t);
 };
 
 } // namespace ludi::tree

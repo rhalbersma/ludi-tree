@@ -4,8 +4,9 @@
 //          http://www.boost.org/LICENSE_1_0.txt)
 
 #include <ludi/tree/search.hpp>     // draw_value, loss_value, principal_variation_search, transposition, win_value
-#include <test/games/take_away.hpp> // transition
+#include <test/games/take_away.hpp> // hash, transition
 #include <boost/test/unit_test.hpp> // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL
+#include <cstdint>                  // uint64_t
 #include <optional>                 // nullopt, optional
 
 using namespace games;
@@ -18,19 +19,19 @@ namespace {
 // Remembers the last state it was given: the root, once a search is done.
 class last_table
 {
-        int m_heap = 0;
+        std::uint64_t m_hash = 0;
         std::optional<ludi::tree::transposition> m_entry;
 
 public:
-        [[nodiscard]] auto find(int heap) const noexcept
+        [[nodiscard]] auto find(std::uint64_t hash) const noexcept
                 -> ludi::tree::transposition const*
         {
-                return m_entry and heap == m_heap ? &*m_entry : nullptr;
+                return m_entry and hash == m_hash ? &*m_entry : nullptr;
         }
 
-        void insert(int heap, ludi::tree::transposition const& entry) noexcept
+        void insert(std::uint64_t hash, ludi::tree::transposition const& entry) noexcept
         {
-                m_heap  = heap;
+                m_hash  = hash;
                 m_entry = entry;
         }
 };
@@ -45,6 +46,7 @@ BOOST_AUTO_TEST_CASE(TheTableHoldsTheScoreOfTheRoot)
                 take_away::transition{},
                 [](int) -> int { return ludi::tree::draw_value(); },
                 [](auto const& n) -> std::optional<int> { return n.state() == 0 ? std::optional<int>(ludi::tree::loss_value(0)) : std::nullopt; },
+                take_away::hash{},
                 last_table{}
         );
         auto const found = search(heap, heap);
