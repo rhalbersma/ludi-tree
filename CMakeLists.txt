@@ -3,10 +3,10 @@
 #    (See accompanying file LICENSE_1_0.txt or copy at
 #          http://www.boost.org/LICENSE_1_0.txt)
 
-cmake_minimum_required(VERSION 3.28)
+cmake_minimum_required(VERSION 4.2)
 project(
     ludi-tree
-    VERSION 0.1.0
+    VERSION 0.3.0
     DESCRIPTION "Game trees over implicit game graphs"
     # Spelled out: project() expands its arguments before it sets PROJECT_NAME, so ${PROJECT_NAME} here is empty.
     HOMEPAGE_URL "https://github.com/rhalbersma/ludi-tree"
@@ -61,13 +61,13 @@ target_sources(
 )
 
 # Prefer an installed xstd-misc so install(EXPORT) can record it as a dependency; a FetchContent build tree cannot be exported.
-find_package(xstd-misc 0.3.0 CONFIG QUIET)
+find_package(xstd-misc 0.5.1 CONFIG QUIET)
 if(NOT xstd-misc_FOUND)
     include(FetchContent)
     FetchContent_Declare(
         xstd-misc
         GIT_REPOSITORY https://github.com/rhalbersma/xstd-misc.git
-        GIT_TAG 7cc8b62973bbbd28ef0552b08b9b134507daaab5 # XSTD_INDETERMINATE, after v0.4.1
+        GIT_TAG 04242b2617000ee1c44f873146661ebee3116210 # v0.5.1
         SYSTEM
     )
     FetchContent_MakeAvailable(xstd-misc)

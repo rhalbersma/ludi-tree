@@ -77,7 +77,7 @@ of it needed to *use* ludi-tree:
 | Tool | Needed for | Notes |
 | :--- | :--------- | :---- |
 | A conforming C++23 compiler | everything | Same requirement as the library; see the table in [README.md](README.md) for the versions under CI |
-| [CMake](https://cmake.org/) 3.28+ | configuring and building | `cmake_minimum_required` in [`CMakeLists.txt`](CMakeLists.txt); CTest ships with it |
+| [CMake](https://cmake.org/) 4.2+ | configuring and building | `cmake_minimum_required` in [`CMakeLists.txt`](CMakeLists.txt); CTest ships with it |
 | [Boost.Test](https://www.boost.org/doc/libs/latest/libs/test/) | the unit tests under `test/src/` | The `test` feature of [`vcpkg.json`](vcpkg.json); the `*-vcpkg` presets pick it up from a `VCPKG_ROOT`-configured vcpkg, or `setup-toolchain.sh` builds it into `/usr/local` |
 | [gcovr](https://gcovr.com/) | reproducing the coverage gate | `setup-toolchain.sh` installs the coverage job's version |
 | `clang-tidy` and `run-clang-tidy` | reproducing the clang-tidy gate | `setup-toolchain.sh` installs one per clang rung |

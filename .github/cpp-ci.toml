@@ -9,8 +9,8 @@
 
 prefix = "LUDI_TREE"
 copyright = "2019-2026"
-pin = "77831900f20dea6fc2fac3b027596a1357049f8e"
-release = "v0.25.0"
+pin = "9af2bfa55e2cdd2f1c5177433631f91a344246b9"
+release = "v0.26.0"
 
 [readme]
 repository = "rhalbersma/ludi-tree"
@@ -57,14 +57,14 @@ fail_under_branch: 100
 with = """
 # The revision CMakeLists.txt pins; install(EXPORT) cannot export a FetchContent build tree.
 dependency_repos: |
-  https://github.com/rhalbersma/xstd-misc.git 7cc8b62973bbbd28ef0552b08b9b134507daaab5
+  https://github.com/rhalbersma/xstd-misc.git 04242b2617000ee1c44f873146661ebee3116210
 """
 
 [jobs.compile-budget]
 with = """
 # The revision CMakeLists.txt pins, as headers on the include path.
 dependency_repos: |
-  https://github.com/rhalbersma/xstd-misc.git 7cc8b62973bbbd28ef0552b08b9b134507daaab5
+  https://github.com/rhalbersma/xstd-misc.git 04242b2617000ee1c44f873146661ebee3116210
 """
 
 [audit]

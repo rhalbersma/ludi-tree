@@ -86,7 +86,7 @@ static_assert(ludi::tree::perft(counting{}, 0, 3) == 8);
 ## Requirements
 
 - A conforming [C++23](https://wg21.link/N4950) compiler
-- CMake 3.28 or later when using the supplied CMake project
+- CMake 4.2 or later when using the supplied CMake project
 
 CI covers the toolchains in the table below, and no older ones.
 
@@ -99,14 +99,14 @@ include(FetchContent)
 FetchContent_Declare(
     ludi-tree
     GIT_REPOSITORY https://github.com/rhalbersma/ludi-tree.git
-    GIT_TAG main # No release yet.
+    GIT_TAG v0.3.0 # The newest release; main carries what has merged since.
 )
 FetchContent_MakeAvailable(ludi-tree)
 
 target_link_libraries(my_target PRIVATE ludi::tree)
 ```
 
-`find_package(ludi-tree CONFIG REQUIRED)` and `add_subdirectory(external/ludi-tree)` provide the same `ludi::tree`
+`find_package(ludi-tree 0.3.0 CONFIG REQUIRED)` and `add_subdirectory(external/ludi-tree)` provide the same `ludi::tree`
 target, which brings in `xstd::misc`, from an installed xstd-misc if there is one and fetched otherwise. Tests are
 built only when ludi-tree is the top-level project, so a `FetchContent` or `add_subdirectory` consumer never needs
 their [Boost.Test](https://www.boost.org/doc/libs/latest/libs/test/) dependency.
