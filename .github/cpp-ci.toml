@@ -9,8 +9,8 @@
 
 prefix = "LUDI_TREE"
 copyright = "2019-2026"
-pin = "77831900f20dea6fc2fac3b027596a1357049f8e"
-release = "v0.25.0"
+pin = "9af2bfa55e2cdd2f1c5177433631f91a344246b9"
+release = "v0.26.0"
 
 [readme]
 repository = "rhalbersma/ludi-tree"
@@ -40,8 +40,9 @@ with = """
 # The generated per-header units, as run-clang-tidy matches them against the compile database's absolute paths.
 self_sufficiency_regex: ${{ github.workspace }}/build/test/header_self_sufficiency/.*
 test_dir: test
-# Boost.Test from vcpkg, for the unit tests; an absent directory is skipped.
+# The per-header pass compiles standalone, so xstd-misc (FetchContent) and Boost.Test (vcpkg) are named.
 adapted_dirs: >-
+  build/_deps/xstd-misc-src/include
   vcpkg_installed/x64-linux/include
   build/vcpkg_installed/x64-linux/include
 """
@@ -50,6 +51,20 @@ adapted_dirs: >-
 with = """
 fail_under_line: 100
 fail_under_branch: 100
+"""
+
+[jobs.consumption]
+with = """
+# The revision CMakeLists.txt pins; install(EXPORT) cannot export a FetchContent build tree.
+dependency_repos: |
+  https://github.com/rhalbersma/xstd-misc.git 04242b2617000ee1c44f873146661ebee3116210
+"""
+
+[jobs.compile-budget]
+with = """
+# The revision CMakeLists.txt pins, as headers on the include path.
+dependency_repos: |
+  https://github.com/rhalbersma/xstd-misc.git 04242b2617000ee1c44f873146661ebee3116210
 """
 
 [audit]

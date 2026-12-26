@@ -8,7 +8,7 @@
 #include <test/games/take_away.hpp>      // transition
 #include <boost/test/unit_test.hpp>      // BOOST_AUTO_TEST_CASE, BOOST_AUTO_TEST_SUITE, BOOST_AUTO_TEST_SUITE_END, BOOST_CHECK, BOOST_CHECK_EQUAL, BOOST_CHECK_EQUAL_COLLECTIONS
 #include <array>                         // array
-#include <cstddef>                       // size_t
+#include <cstdint>                       // uint64_t
 #include <numeric>                       // accumulate
 #include <ranges>                        // iota
 #include <vector>                        // vector
@@ -24,7 +24,7 @@ BOOST_AUTO_TEST_SUITE(Perft)
 BOOST_AUTO_TEST_CASE(ConnectFourMatchesTheKnownCounts)
 {
         constexpr auto t        = connect_four::transition{};
-        constexpr auto expected = std::array<std::size_t, 9>{1, 7, 49, 343, 2'401, 16'807, 117'649, 823'536, 5'673'234};
+        constexpr auto expected = std::array<std::uint64_t, 9>{1, 7, 49, 343, 2'401, 16'807, 117'649, 823'536, 5'673'234};
         static_assert(perft(t, connect_four::state{}, 2) == expected[2]);
         auto const leaves = perft_depths(t, connect_four::state{}, std::views::iota(0UZ, expected.size()));
         BOOST_CHECK_EQUAL_COLLECTIONS(leaves.begin(), leaves.end(), expected.begin(), expected.end());
@@ -33,7 +33,7 @@ BOOST_AUTO_TEST_CASE(ConnectFourMatchesTheKnownCounts)
 BOOST_AUTO_TEST_CASE(PerftDepthsFollowsItsSchedule)
 {
         constexpr auto t = take_away::transition{};
-        BOOST_CHECK((perft_depths(t, 9, std::vector{3, 0, 1}) == std::vector{27UZ, 1UZ, 3UZ}));
+        BOOST_CHECK((perft_depths(t, 9, std::vector{3, 0, 1}) == std::vector<std::uint64_t>{27, 1, 3}));
         BOOST_CHECK(perft_depths(t, 9, std::vector<int>{}).empty());
 }
 
@@ -63,7 +63,7 @@ BOOST_AUTO_TEST_CASE(DivideSplitsPerftByTheFirstAction)
                 BOOST_CHECK_EQUAL(action, file++);
                 BOOST_CHECK_EQUAL(leaves, 343);
         }
-        auto const total = std::accumulate(subtotals.begin(), subtotals.end(), 0UZ, [](std::size_t sum, auto const& entry) -> std::size_t { return sum + entry.second; });
+        auto const total = std::accumulate(subtotals.begin(), subtotals.end(), std::uint64_t{0}, [](std::uint64_t sum, auto const& entry) -> std::uint64_t { return sum + entry.second; });
         BOOST_CHECK_EQUAL(total, perft(t, connect_four::state{}, 4));
         BOOST_CHECK(divide(t, connect_four::state{}, 0).empty());
 }

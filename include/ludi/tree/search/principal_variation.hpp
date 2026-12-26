@@ -6,18 +6,19 @@
 #ifndef LUDI_TREE_SEARCH_PRINCIPAL_VARIATION_HPP
 #define LUDI_TREE_SEARCH_PRINCIPAL_VARIATION_HPP
 
-#include <ludi/tree/detail/transition.hpp>    // transition, transition_action_t, transition_state_t
-#include <ludi/tree/detail/node.hpp>          // node_view, state_hash
-#include <ludi/tree/detail/score.hpp>         // infinity, loss_value, squeeze, stretch, win_value
-#include <ludi/tree/detail/transposition.hpp> // bound_of, transposition, transposition_table
-#include <algorithm>                          // max
-#include <concepts>                           // convertible_to
-#include <cstddef>                            // ptrdiff_t, size_t
-#include <optional>                           // nullopt, optional
-#include <ranges>                             // begin, random_access_range, size
-#include <type_traits>                        // invoke_result_t
-#include <utility>                            // declval, move
-#include <vector>                             // vector
+#include <ludi/tree/detail/transition.hpp>        // transition, transition_action_t, transition_state_t
+#include <ludi/tree/detail/node.hpp>              // node_view, state_hash
+#include <ludi/tree/detail/score.hpp>             // infinity, loss_value, squeeze, stretch, win_value
+#include <ludi/tree/detail/transposition.hpp>     // bound_of, transposition, transposition_table
+#include <xstd/misc/attributes/indeterminate.hpp> // XSTD_INDETERMINATE
+#include <algorithm>                              // max
+#include <concepts>                               // convertible_to
+#include <cstddef>                                // ptrdiff_t, size_t
+#include <optional>                               // nullopt, optional
+#include <ranges>                                 // begin, random_access_range, size
+#include <type_traits>                            // invoke_result_t
+#include <utility>                                // declval, move
+#include <vector>                                 // vector
 
 namespace ludi::tree {
 
@@ -143,12 +144,13 @@ private:
                         return entry->value();
                 }
 
-                auto const first          = first_index(n, entry, alpha, beta, depth);
-                auto const actions        = m_transition.actions(n.state());
-                auto const num_actions    = static_cast<std::size_t>(std::ranges::size(actions));
-                auto const original_alpha = alpha;
-                auto best_value           = -infinity();
-                auto best_index           = first;
+                auto const first = first_index(n, entry, alpha, beta, depth);
+                // Unwritten where the transition leaves it so, as in perft.
+                [[XSTD_INDETERMINATE]] auto const actions = m_transition.actions(n.state());
+                auto const num_actions                    = static_cast<std::size_t>(std::ranges::size(actions));
+                auto const original_alpha                 = alpha;
+                auto best_value                           = -infinity();
+                auto best_index                           = first;
                 for (auto i = 0UZ; i < num_actions and best_value < beta; ++i) {
                         // The first action trades places with the one the transition lists first.
                         auto const index         = i == 0 ? first : (i == first ? 0 : i);
