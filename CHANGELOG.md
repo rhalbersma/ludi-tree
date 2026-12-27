@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Run CI on cpp-ci v0.27.0, which leaves out the tests whose inputs are what they were when they last passed.
+
 ## 0.3.0 (2026-12-26)
 
 - Declare the lists of actions in `perft` and `principal_variation_search` with xstd-misc's `[[XSTD_INDETERMINATE]]`, so
