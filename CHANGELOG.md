@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-27)
 
-- Run CI on cpp-ci v0.27.0, which leaves out the tests whose inputs are what they were when they last passed.
+The library is as in 0.3.0.
+
+- Run CI on cpp-ci v0.27.1, which leaves out the tests whose inputs are what they were when they last passed.
 
 ## 0.3.0 (2026-12-26)
 
