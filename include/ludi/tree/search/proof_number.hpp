@@ -8,7 +8,7 @@
 
 #include <ludi/tree/detail/node.hpp>       // state_hash
 #include <ludi/tree/detail/transition.hpp> // transition, transition_action_t, transition_state_t
-#include <algorithm>                       // contains, max, min
+#include <algorithm>                       // find, max, min
 #include <concepts>                        // convertible_to, predicate
 #include <cstddef>                         // size_t
 #include <cstdint>                         // uint32_t, uint64_t
@@ -152,8 +152,11 @@ struct proof_result
 // std::nullopt while neither is so; it has to settle every state without actions. Estimate gives the numbers of an open
 // state at first sight. Hash names a state to the table and to the test for repetitions.
 //
-// A repetition misses the goal, so a proof holds however its state is reached. A disproof may hold for one way to the state
-// only, and is then provisional.
+// A repetition misses the goal, so a proof holds however its state is reached. A disproof may rest on the states on the way
+// down that it repeats, and is then provisional: it holds for that way only. On the way back up the search knows the first of
+// these states. Once that is the state itself, every circle closes below it, the goal is missed by going round for ever, and
+// the disproof is firm. The table keeps no more than that a disproof is provisional, as on another way down the same states
+// are elsewhere or missing: what rests on such an entry stays provisional up to the root.
 template<transition T, class Proves, class Settled, class Estimate, state_hash<transition_state_t<T>> Hash, proof_table Table, class Combine = greatest_effort>
         requires std::predicate<Proves const&, transition_state_t<T> const&> and
                  std::convertible_to<std::invoke_result_t<Settled const&, transition_state_t<T> const&>, std::optional<bool>> and
@@ -165,11 +168,21 @@ public:
         using action_type = transition_action_t<T>;
 
 private:
+        // The first state on the way down that a disproof repeats, counted from 1 at the root.
+        static constexpr auto nowhere = std::numeric_limits<std::size_t>::max(); // it is firm, or there is no disproof
+        static constexpr auto unknown = 0UZ;                                     // provisional on another way down
+
+        struct finding
+        {
+                proof_numbers numbers;
+                std::size_t rests_on = nowhere;
+        };
+
         struct child
         {
                 state_type state;
                 std::uint64_t hash;
-                proof_numbers numbers;
+                finding found;
                 bool is_final; // nothing the search does changes it
         };
 
@@ -181,7 +194,7 @@ private:
                 std::uint32_t runner_up = proof_numbers::infinity;
                 std::uint32_t all       = 0;
                 std::size_t open        = 0;
-                bool is_provisional     = false;
+                std::size_t rests_on    = nowhere;
         };
 
         T m_transition;
@@ -216,9 +229,10 @@ public:
                 m_path.clear();
                 auto const root = first_sight(s, Hash()(s));
                 if (root.is_final) {
-                        return {root.numbers, m_nodes};
+                        return {root.found.numbers, m_nodes};
                 }
-                return {search(root, proof_numbers::infinity, proof_numbers::infinity, stop), m_nodes};
+                auto const numbers = search(root, proof_numbers::infinity, proof_numbers::infinity, stop).numbers;
+                return {numbers, m_nodes};
         }
 
 private:
@@ -228,31 +242,37 @@ private:
                 return static_cast<std::uint32_t>(std::min<std::uint64_t>(n, proof_numbers::infinity - 1));
         }
 
+        [[nodiscard]] static constexpr auto recalled(proof_numbers const& numbers) noexcept
+                -> finding
+        {
+                return {numbers, numbers.is_provisional() ? unknown : nowhere};
+        }
+
         [[nodiscard]] constexpr auto first_sight(state_type s, std::uint64_t hash) const
                 -> child
         {
                 if (std::optional<bool> const is_proved = m_settled(s); is_proved) {
-                        return {std::move(s), hash, proof_numbers::settled(*is_proved), true};
+                        return {std::move(s), hash, {proof_numbers::settled(*is_proved)}, true};
                 }
-                if (std::ranges::contains(m_path, hash)) {
-                        return {std::move(s), hash, proof_numbers::repeated(), true};
+                if (auto const it = std::ranges::find(m_path, hash); it != m_path.end()) {
+                        return {std::move(s), hash, {proof_numbers::repeated(), static_cast<std::size_t>(it - m_path.begin()) + 1}, true};
                 }
-                auto const known   = m_table.find(hash);
-                auto const numbers = known ? *known : proof_numbers(m_estimate(s));
-                return {std::move(s), hash, numbers, false};
+                auto const known = m_table.find(hash);
+                auto const found = known ? recalled(*known) : finding(proof_numbers(m_estimate(s)));
+                return {std::move(s), hash, found, false};
         }
 
         [[nodiscard]] static constexpr auto summarize(std::vector<child> const& children, bool proves)
                 -> summary
         {
-                auto result           = summary();
-                auto sum              = std::uint64_t(0);
-                auto max              = std::uint32_t(0);
-                auto is_out_of_reach  = false; // one child already went the other way for good
-                auto any_provisional  = false;
-                auto has_firm_choice  = false;
+                auto result          = summary();
+                auto sum             = std::uint64_t(0);
+                auto max             = std::uint32_t(0);
+                auto is_out_of_reach = false;   // one child already went the other way for good
+                auto first           = nowhere; // of what all children rest on
+                auto last            = unknown; // of what each choice that disproves rests on
                 for (auto i = 0UZ; i < children.size(); ++i) {
-                        auto const& n    = children[i].numbers;
+                        auto const& n    = children[i].found.numbers;
                         auto const one   = proves ? n.proof() : n.disproof();
                         auto const every = proves ? n.disproof() : n.proof();
                         if (one < result.choice) {
@@ -268,22 +288,29 @@ private:
                                 max = std::max(max, every);
                                 ++result.open;
                         }
-                        any_provisional = any_provisional or n.is_provisional();
-                        has_firm_choice = has_firm_choice or (one == 0 and not n.is_provisional());
+                        first = std::min(first, children[i].found.rests_on);
+                        if (one == 0) {
+                                last = std::max(last, children[i].found.rests_on);
+                        }
                 }
-                result.all            = is_out_of_reach ? proof_numbers::infinity : capped(Combine::combine(sum, max, result.open));
-                result.is_provisional = proves ? result.all == 0 and any_provisional : result.choice == 0 and not has_firm_choice;
+                result.all = is_out_of_reach ? proof_numbers::infinity : capped(Combine::combine(sum, max, result.open));
+                if (proves and result.all == 0) {
+                        result.rests_on = first;
+                } else if (not proves and result.choice == 0) {
+                        result.rests_on = last;
+                }
                 return result;
         }
 
         // NOLINTNEXTLINE(misc-no-recursion): a depth-first search recurses once per ply, and repeats no state on the way down
         [[nodiscard]] constexpr auto search(child const& c, std::uint32_t proof_limit, std::uint32_t disproof_limit, auto& stop)
-                -> proof_numbers
+                -> finding
         {
                 auto const before = m_nodes++;
                 auto const proves = static_cast<bool>(m_proves(c.state));
                 m_path.push_back(c.hash);
-                auto children = std::vector<child>();
+                auto const here = m_path.size();
+                auto children   = std::vector<child>();
                 children.reserve(m_transition.size(c.state));
                 for (auto const& a : m_transition.actions(c.state)) {
                         auto s          = m_transition.result(c.state, a);
@@ -293,28 +320,33 @@ private:
                 // The limits as the one to move sees them.
                 auto const choice_limit = proves ? proof_limit : disproof_limit;
                 auto const all_limit    = proves ? disproof_limit : proof_limit;
-                auto numbers            = proof_numbers();
+                auto found              = finding();
                 while (true) {
                         auto const now = summarize(children, proves);
-                        numbers        = proves ? proof_numbers(now.choice, now.all, now.is_provisional) : proof_numbers(now.all, now.choice, now.is_provisional);
-                        if (numbers.is_settled() or now.choice >= choice_limit or now.all >= all_limit or stop(m_nodes)) {
+                        found.rests_on = now.rests_on >= here ? nowhere : now.rests_on;
+                        found.numbers  = proves ? proof_numbers(now.choice, now.all, found.rests_on != nowhere) : proof_numbers(now.all, now.choice, found.rests_on != nowhere);
+                        if (found.numbers.is_settled() or now.choice >= choice_limit or now.all >= all_limit or stop(m_nodes)) {
                                 break;
                         }
                         auto& next       = children[now.best];
-                        auto const own   = proves ? next.numbers.disproof() : next.numbers.proof();
+                        auto const own   = proves ? next.found.numbers.disproof() : next.found.numbers.proof();
                         auto const one   = std::max(now.choice + 1, std::min(choice_limit, now.runner_up == proof_numbers::infinity ? now.runner_up : capped(std::uint64_t(now.runner_up) + now.runner_up / 4 + 1)));
                         auto const every = all_limit == proof_numbers::infinity ? all_limit : std::max(own + 1, capped(Combine::share(all_limit, now.all, own, now.open)));
-                        next.numbers     = search(next, proves ? one : every, proves ? every : one, stop);
-                        // What the search below found out about the others.
+                        next.found       = search(next, proves ? one : every, proves ? every : one, stop);
+                        // What the search below found out about the others. What is settled on this way down stays so, and is
+                        // only given up for what holds on every way.
                         for (auto& other : children) {
-                                if (not other.is_final and &other != &next) {
-                                        other.numbers = m_table.find(other.hash).value_or(other.numbers);
+                                if (other.is_final or &other == &next) {
+                                        continue;
+                                }
+                                if (auto const known = m_table.find(other.hash); known and (not other.found.numbers.is_settled() or (known->is_settled() and not known->is_provisional()))) {
+                                        other.found = recalled(*known);
                                 }
                         }
                 }
                 m_path.pop_back();
-                m_table.insert(c.hash, numbers, m_nodes - before);
-                return numbers;
+                m_table.insert(c.hash, found.numbers, m_nodes - before);
+                return found;
         }
 };
 

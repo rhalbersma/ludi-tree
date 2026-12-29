@@ -62,10 +62,25 @@ struct turns
         using state_type  = int;
         using action_type = int;
 
-        [[nodiscard]] static auto actions(int s) { return take_away::transition::actions(s / 2); }
-        [[nodiscard]] static auto size(int s) -> std::size_t { return take_away::transition::size(s / 2); }
-        [[nodiscard]] static auto empty(int s) -> bool { return take_away::transition::empty(s / 2); }
-        [[nodiscard]] static auto result(int s, int a) -> int { return (s - 2 * a) ^ 1; }
+        [[nodiscard]] static auto actions(int s)
+        {
+                return take_away::transition::actions(s / 2);
+        }
+
+        [[nodiscard]] static auto size(int s) -> std::size_t
+        {
+                return take_away::transition::size(s / 2);
+        }
+
+        [[nodiscard]] static auto empty(int s) -> bool
+        {
+                return take_away::transition::empty(s / 2);
+        }
+
+        [[nodiscard]] static auto result(int s, int a) -> int
+        {
+                return (s - 2 * a) ^ 1;
+        }
 };
 
 // States numbered from 0 up, each with a few actions to any other: full of circles, and of ways to one state.
@@ -76,10 +91,25 @@ struct graph
 
         std::vector<std::vector<int>> edges;
 
-        [[nodiscard]] auto actions(int s) const -> std::vector<int> const& { return edges[static_cast<std::size_t>(s)]; }
-        [[nodiscard]] auto size(int s) const -> std::size_t { return actions(s).size(); }
-        [[nodiscard]] auto empty(int s) const -> bool { return actions(s).empty(); }
-        [[nodiscard]] static auto result(int /* s */, int a) -> int { return a; }
+        [[nodiscard]] auto actions(int s) const -> std::vector<int> const&
+        {
+                return edges[static_cast<std::size_t>(s)];
+        }
+
+        [[nodiscard]] auto size(int s) const -> std::size_t
+        {
+                return actions(s).size();
+        }
+
+        [[nodiscard]] auto empty(int s) const -> bool
+        {
+                return actions(s).empty();
+        }
+
+        [[nodiscard]] static auto result(int /* s */, int a) -> int
+        {
+                return a;
+        }
 };
 
 } // namespace
@@ -88,8 +118,8 @@ BOOST_AUTO_TEST_CASE(TakeAwayIsLostOnMultiplesOfFour)
 {
         // The state is the heap and whose turn it is: who faces an empty heap has lost.
         for (auto const heap : std::views::iota(0, 21)) {
-                auto const start  = 2 * heap;
-                auto const t      = turns{};
+                auto const start   = 2 * heap;
+                auto const t       = turns{};
                 auto const proves  = [](int s) -> bool { return s % 2 == 0; };
                 auto const settled = [](int s) -> std::optional<bool> { return s < 2 ? std::optional<bool>(s == 1) : std::nullopt; };
                 auto df            = depth_first_proof_number_search(t, proves, settled, estimate, take_away::hash{}, map_table());
@@ -123,12 +153,18 @@ BOOST_AUTO_TEST_CASE(ConnectFourProvesADoubleThreat)
         BOOST_CHECK(proof_number_search(t, proves, settled, estimate, connect_four::zobrist{})(start, after(100'000)).numbers.is_proved());
 }
 
-// Walking round a ring proves nothing, and the search knows that it is so only for having come from there.
-BOOST_AUTO_TEST_CASE(ARepetitionIsAProvisionalDisproof)
+// Walking round a ring proves nothing. The search knows that for good where the circle closes, and elsewhere on the ring only
+// for having come from there.
+BOOST_AUTO_TEST_CASE(ARepetitionIsAProvisionalDisproofUntilItsCircleCloses)
 {
         auto const never = [](int) -> std::optional<bool> { return std::nullopt; };
         auto search      = depth_first_proof_number_search(ring::transition{.size_of_ring = 3}, [](int) -> bool { return true; }, never, estimate, take_away::hash{}, map_table());
-        auto const found = search(0, after(1'000));
+        BOOST_CHECK(search(0, after(1'000)).numbers == proof_numbers::settled(false));
+        for (auto const s : {1, 2}) {
+                BOOST_CHECK(search.table().find(take_away::hash{}(s)) == proof_numbers::repeated());
+        }
+        // From elsewhere it leans on what it remembers, of which it no longer knows where the circle closes.
+        auto const found = search(1, after(1'000));
         BOOST_CHECK(found.numbers.is_disproved());
         BOOST_CHECK(found.numbers.is_provisional());
 }
@@ -136,22 +172,24 @@ BOOST_AUTO_TEST_CASE(ARepetitionIsAProvisionalDisproof)
 // Stopped before the end, a search leaves the state open and goes on from what its table remembers.
 BOOST_AUTO_TEST_CASE(ASearchThatIsStoppedGoesOn)
 {
-        auto const t      = take_away::transition{};
+        auto const t       = take_away::transition{};
         auto const settled = [](int s) -> std::optional<bool> { return s == 0 ? std::optional<bool>(true) : std::nullopt; };
-        auto search       = depth_first_proof_number_search(t, [](int) -> bool { return false; }, settled, estimate, take_away::hash{}, map_table());
+        auto search        = depth_first_proof_number_search(t, [](int) -> bool { return false; }, settled, estimate, take_away::hash{}, map_table());
         BOOST_CHECK(not search(40, after(3)).numbers.is_settled());
         BOOST_CHECK(search(40, after(100'000)).numbers.is_proved());
 }
 
 // Against the truth on random graphs, worked out backwards from the ends. Every proof has to be one, and every firm
-// disproof, also when the table forgets most of what it is told; and the original finds whatever there is to prove.
+// disproof, of the start and of every state in the table, also when that forgets most of what it is told; and the original
+// finds whatever there is to prove.
 BOOST_AUTO_TEST_CASE(NeitherProvesNorDisprovesWhatIsNotSo)
 {
-        constexpr auto size = 24;
-        auto gen            = std::mt19937(1); // NOLINT(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed): the same graphs every run
-        auto num_wins       = 0;
-        auto num_proofs     = 0;
-        auto num_firm       = 0;
+        constexpr auto size  = 24;
+        auto gen             = std::mt19937(1); // NOLINT(cert-msc32-c,cert-msc51-cpp,bugprone-random-generator-seed): the same graphs every run
+        auto num_wins        = 0;
+        auto num_proofs      = 0;
+        auto num_firm        = 0;
+        auto num_provisional = 0;
         for ([[maybe_unused]] auto const round : std::views::iota(0, 2'000)) {
                 auto g = graph{.edges = std::vector<std::vector<int>>(size)};
                 for (auto const s : std::views::iota(4, size)) {
@@ -176,20 +214,25 @@ BOOST_AUTO_TEST_CASE(NeitherProvesNorDisprovesWhatIsNotSo)
                 auto const start  = size - 1 - static_cast<int>(gen() % 2);
                 auto const is_won = static_cast<bool>(win[static_cast<std::size_t>(start)]);
                 num_wins += is_won;
-                auto const check = [&](proof_numbers const& p) {
-                        BOOST_CHECK(not p.is_proved() or is_won);
-                        BOOST_CHECK(not p.is_disproved() or p.is_provisional() or not is_won);
+                auto const is_so = [&](proof_numbers const& p, int s) -> bool {
+                        return not p.is_settled() or p.is_provisional() or p.is_proved() == win[static_cast<std::size_t>(s)];
+                };
+                auto const check = [&](auto search) {
+                        auto const p = search(start, after(20'000)).numbers;
+                        BOOST_CHECK(is_so(p, start));
+                        BOOST_CHECK(std::ranges::all_of(std::views::iota(4, size), [&](int s) -> bool { return is_so(search.table().find(take_away::hash{}(s)).value_or(proof_numbers()), s); }));
                         num_proofs += p.is_proved();
                         num_firm += p.is_disproved() and not p.is_provisional();
+                        num_provisional += p.is_provisional();
                 };
                 for (auto const room : {1'000'000UZ, 4UZ}) {
-                        check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room))(start, after(20'000)).numbers);
-                        check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room), sum_of_efforts{})(start, after(20'000)).numbers);
+                        check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room)));
+                        check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room), sum_of_efforts{}));
                 }
                 auto const best = proof_number_search(g, proves, settled, estimate, take_away::hash{})(start, after(200'000)).numbers;
                 BOOST_CHECK(not best.is_settled() or best.is_proved() == is_won);
         }
-        BOOST_TEST_MESSAGE("wins " << num_wins << ", proofs by 4 searches " << num_proofs << ", firm disproofs " << num_firm);
+        BOOST_TEST_MESSAGE("wins " << num_wins << ", proofs by 4 searches " << num_proofs << ", firm disproofs " << num_firm << ", provisional " << num_provisional);
         BOOST_CHECK(num_wins > 200);
         BOOST_CHECK(num_proofs > 3 * num_wins);
 }
