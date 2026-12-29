@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add `depth_first_proof_number_search` and `proof_number_search`, which prove or disprove that one side can reach a goal
+  from a state. A proof never rests on a repetition; a disproof that does is marked provisional. The effort of settling
+  several children is the greatest of theirs, or by choice their sum, which transpositions blow up.
+
 ## 0.3.1 (2026-12-27)
 
 The library is as in 0.3.0.

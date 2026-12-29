@@ -56,6 +56,7 @@ target_sources(
         include/ludi/tree/node/node.hpp
         include/ludi/tree/search.hpp
         include/ludi/tree/search/principal_variation.hpp
+        include/ludi/tree/search/proof_number.hpp
         include/ludi/tree/search/score.hpp
         include/ludi/tree/search/transposition.hpp
 )
