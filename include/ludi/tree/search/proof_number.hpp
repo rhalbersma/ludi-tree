@@ -350,6 +350,12 @@ private:
         }
 };
 
+template<class T, class Proves, class Settled, class Estimate, class Hash, class Table>
+depth_first_proof_number_search(T, Proves, Settled, Estimate, Hash, Table) -> depth_first_proof_number_search<T, Proves, Settled, Estimate, Hash, Table>;
+
+template<class T, class Proves, class Settled, class Estimate, class Hash, class Table, class Combine>
+depth_first_proof_number_search(T, Proves, Settled, Estimate, Hash, Table, Combine) -> depth_first_proof_number_search<T, Proves, Settled, Estimate, Hash, Table, Combine>;
+
 // The best-first original, which keeps the whole tree: for goals that few states settle, and to check the other by.
 // L.V. Allis, M. van der Meulen and H.J. van den Herik, Proof-Number Search, 1994
 template<transition T, class Proves, class Settled, class Estimate, state_hash<transition_state_t<T>> Hash>
@@ -480,6 +486,9 @@ private:
                 }
         }
 };
+
+template<class T, class Proves, class Settled, class Estimate, class Hash>
+proof_number_search(T, Proves, Settled, Estimate, Hash) -> proof_number_search<T, Proves, Settled, Estimate, Hash>;
 
 } // namespace ludi::tree
 

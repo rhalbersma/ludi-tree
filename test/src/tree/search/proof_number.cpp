@@ -121,7 +121,7 @@ BOOST_AUTO_TEST_CASE(TakeAwayIsLostOnMultiplesOfFour)
                 auto const start   = 2 * heap;
                 auto const t       = turns{};
                 auto const proves  = [](int s) -> bool { return s % 2 == 0; };
-                auto const settled = [](int s) -> std::optional<bool> { return s < 2 ? std::optional<bool>(s == 1) : std::nullopt; };
+                auto const settled = [](int s) -> std::optional<bool> { return turns::empty(s) ? std::optional<bool>(s == 1) : std::nullopt; };
                 auto df            = depth_first_proof_number_search(t, proves, settled, estimate, take_away::hash{}, map_table());
                 auto weak          = depth_first_proof_number_search(t, proves, settled, estimate, take_away::hash{}, map_table(), sum_of_efforts{});
                 auto best          = proof_number_search(t, proves, settled, estimate, take_away::hash{});
@@ -198,7 +198,7 @@ BOOST_AUTO_TEST_CASE(NeitherProvesNorDisprovesWhatIsNotSo)
                         }
                 }
                 auto const proves  = [](int s) -> bool { return s % 2 == 0; };
-                auto const settled = [](int s) -> std::optional<bool> { return s < 4 ? std::optional<bool>(s < 2) : std::nullopt; };
+                auto const settled = [&](int s) -> std::optional<bool> { return g.empty(s) ? std::optional<bool>(s < 2) : std::nullopt; };
                 auto win           = std::vector<bool>(size, false);
                 win[0] = win[1] = true;
                 for (auto changed = true; changed;) {
