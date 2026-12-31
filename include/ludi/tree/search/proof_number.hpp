@@ -227,7 +227,7 @@ public:
         {
                 m_nodes = 0;
                 m_path.clear();
-                auto const root = first_sight(s, Hash()(s));
+                auto const root = first_sight(s);
                 if (root.is_final) {
                         return {root.found.numbers, m_nodes};
                 }
@@ -248,9 +248,10 @@ private:
                 return {numbers, numbers.is_provisional() ? unknown : nowhere};
         }
 
-        [[nodiscard]] constexpr auto first_sight(state_type s, std::uint64_t hash) const
+        [[nodiscard]] constexpr auto first_sight(state_type s) const
                 -> child
         {
+                auto const hash = static_cast<std::uint64_t>(Hash()(s));
                 if (std::optional<bool> const is_proved = m_settled(s); is_proved) {
                         return {std::move(s), hash, {proof_numbers::settled(*is_proved)}, true};
                 }
@@ -315,9 +316,7 @@ private:
                 auto children = std::vector<child>();
                 children.reserve(m_transition.size(s));
                 for (auto const& a : m_transition.actions(s)) {
-                        auto next       = m_transition.result(s, a);
-                        auto const hash = static_cast<std::uint64_t>(Hash()(next));
-                        children.push_back(first_sight(std::move(next), hash));
+                        children.push_back(first_sight(m_transition.result(s, a)));
                 }
                 return children;
         }
@@ -433,7 +432,7 @@ public:
 private:
         constexpr void add(state_type s, std::size_t parent)
         {
-                auto const hash    = std::uint64_t(Hash()(s));
+                auto const hash    = static_cast<std::uint64_t>(Hash()(s));
                 auto const numbers = [&] -> proof_numbers {
                         if (std::optional<bool> const is_proved = m_settled(s); is_proved) {
                                 return proof_numbers::settled(*is_proved);

@@ -79,7 +79,7 @@ struct turns
 
         [[nodiscard]] static auto result(int s, int a) -> int
         {
-                return (s - (2 * a)) ^ 1;
+                return s - (2 * a) + (s % 2 == 0 ? 1 : -1);
         }
 };
 
