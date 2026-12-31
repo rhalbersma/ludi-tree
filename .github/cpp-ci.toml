@@ -9,8 +9,8 @@
 
 prefix = "LUDI_TREE"
 copyright = "2019-2026"
-pin = "b8a8812cefbdab8185d009dacaa2e5d63ddc68ac"
-release = "v0.27.1"
+pin = "dd20cfc52b076838ba03c0eec7a13fd455657df0"
+release = "v0.29.0"
 
 [readme]
 repository = "rhalbersma/ludi-tree"

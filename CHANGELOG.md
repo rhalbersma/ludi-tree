@@ -6,6 +6,7 @@
   from a state. A proof never rests on a repetition; a disproof that does is marked provisional, until the circle it goes
   round closes at the state itself. The effort of settling several children is the greatest of theirs, or by choice their
   sum, which transpositions blow up.
+- Run CI on cpp-ci v0.29.0.
 
 ## 0.3.1 (2026-12-27)
 
