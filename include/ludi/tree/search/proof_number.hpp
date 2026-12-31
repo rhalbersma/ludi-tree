@@ -119,7 +119,7 @@ struct greatest_effort
         [[nodiscard]] static constexpr auto combine(std::uint64_t /* sum */, std::uint32_t max, std::size_t open) noexcept
                 -> std::uint64_t
         {
-                return open == 0 ? 0 : std::uint64_t(max) + (open - 1);
+                return open == 0 ? 0 : static_cast<std::uint64_t>(max) + (open - 1);
         }
 
         [[nodiscard]] static constexpr auto share(std::uint64_t limit, std::uint64_t /* combined */, std::uint32_t /* own */, std::size_t open) noexcept
@@ -266,8 +266,8 @@ private:
                 -> summary
         {
                 auto result          = summary();
-                auto sum             = std::uint64_t(0);
-                auto max             = std::uint32_t(0);
+                auto sum             = std::uint64_t{0};
+                auto max             = std::uint32_t{0};
                 auto is_out_of_reach = false;   // one child already went the other way for good
                 auto first           = nowhere; // of what all children rest on
                 auto last            = unknown; // of what each choice that disproves rests on
@@ -302,6 +302,41 @@ private:
                 return result;
         }
 
+        // How far the best choice may go before the runner-up gets its turn: a quarter past it, so as not to change too often
+        [[nodiscard]] static constexpr auto past(std::uint32_t runner_up) noexcept
+                -> std::uint32_t
+        {
+                return runner_up == proof_numbers::infinity ? runner_up : capped(static_cast<std::uint64_t>(runner_up) + (runner_up / 4) + 1);
+        }
+
+        [[nodiscard]] constexpr auto children_of(state_type const& s)
+                -> std::vector<child>
+        {
+                auto children = std::vector<child>();
+                children.reserve(m_transition.size(s));
+                for (auto const& a : m_transition.actions(s)) {
+                        auto next       = m_transition.result(s, a);
+                        auto const hash = static_cast<std::uint64_t>(Hash()(next));
+                        children.push_back(first_sight(std::move(next), hash));
+                }
+                return children;
+        }
+
+        // What the search below one child found out about the others. What is settled on this way down stays so, and is only
+        // given up for what holds on every way.
+        constexpr auto recall_others(std::vector<child>& children, child const& searched) const
+                -> void
+        {
+                for (auto& other : children) {
+                        if (other.is_final or &other == &searched) {
+                                continue;
+                        }
+                        if (auto const known = m_table.find(other.hash); known and (not other.found.numbers.is_settled() or (known->is_settled() and not known->is_provisional()))) {
+                                other.found = recalled(*known);
+                        }
+                }
+        }
+
         // NOLINTNEXTLINE(misc-no-recursion): a depth-first search recurses once per ply, and repeats no state on the way down
         [[nodiscard]] constexpr auto search(child const& c, std::uint32_t proof_limit, std::uint32_t disproof_limit, auto& stop)
                 -> finding
@@ -310,13 +345,7 @@ private:
                 auto const proves = static_cast<bool>(m_proves(c.state));
                 m_path.push_back(c.hash);
                 auto const here = m_path.size();
-                auto children   = std::vector<child>();
-                children.reserve(m_transition.size(c.state));
-                for (auto const& a : m_transition.actions(c.state)) {
-                        auto s          = m_transition.result(c.state, a);
-                        auto const hash = std::uint64_t(Hash()(s));
-                        children.push_back(first_sight(std::move(s), hash));
-                }
+                auto children   = children_of(c.state);
                 // The limits as the one to move sees them.
                 auto const choice_limit = proves ? proof_limit : disproof_limit;
                 auto const all_limit    = proves ? disproof_limit : proof_limit;
@@ -330,19 +359,10 @@ private:
                         }
                         auto& next       = children[now.best];
                         auto const own   = proves ? next.found.numbers.disproof() : next.found.numbers.proof();
-                        auto const one   = std::max(now.choice + 1, std::min(choice_limit, now.runner_up == proof_numbers::infinity ? now.runner_up : capped(std::uint64_t(now.runner_up) + now.runner_up / 4 + 1)));
+                        auto const one   = std::max(now.choice + 1, std::min(choice_limit, past(now.runner_up)));
                         auto const every = all_limit == proof_numbers::infinity ? all_limit : std::max(own + 1, capped(Combine::share(all_limit, now.all, own, now.open)));
                         next.found       = search(next, proves ? one : every, proves ? every : one, stop);
-                        // What the search below found out about the others. What is settled on this way down stays so, and is
-                        // only given up for what holds on every way.
-                        for (auto& other : children) {
-                                if (other.is_final or &other == &next) {
-                                        continue;
-                                }
-                                if (auto const known = m_table.find(other.hash); known and (not other.found.numbers.is_settled() or (known->is_settled() and not known->is_provisional()))) {
-                                        other.found = recalled(*known);
-                                }
-                        }
+                        recall_others(children, next);
                 }
                 m_path.pop_back();
                 m_table.insert(c.hash, found.numbers, m_nodes - before);
@@ -469,7 +489,7 @@ private:
                         auto& v           = m_tree[i];
                         auto const proves = static_cast<bool>(m_proves(v.state));
                         auto choice       = proof_numbers::infinity;
-                        auto sum          = std::uint64_t(0);
+                        auto sum          = std::uint64_t{0};
                         auto is_infinite  = false;
                         for (auto j = v.first_child; j < v.first_child + v.num_children; ++j) {
                                 choice           = std::min(choice, effort_of_choice(j, proves));

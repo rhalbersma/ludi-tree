@@ -54,7 +54,7 @@ public:
 };
 
 constexpr auto estimate = [](auto const&) -> proof_numbers { return {}; };
-constexpr auto after    = [](std::size_t limit) { return [=](std::size_t n) -> bool { return n >= limit; }; };
+constexpr auto after    = [](std::size_t limit) -> auto { return [=](std::size_t n) -> bool { return n >= limit; }; };
 
 // Taking from a heap, with whose turn it is in the lowest bit of the state.
 struct turns
@@ -79,7 +79,7 @@ struct turns
 
         [[nodiscard]] static auto result(int s, int a) -> int
         {
-                return (s - 2 * a) ^ 1;
+                return (s - (2 * a)) ^ 1;
         }
 };
 
@@ -111,6 +111,38 @@ struct graph
                 return a;
         }
 };
+
+// Four ends, the first two of them won, and states with up to three actions to any other
+[[nodiscard]] auto random_graph(int size, std::mt19937& gen)
+        -> graph
+{
+        auto g = graph{.edges = std::vector<std::vector<int>>(static_cast<std::size_t>(size))};
+        for (auto const s : std::views::iota(4, size)) {
+                for ([[maybe_unused]] auto const a : std::views::iota(0, 1 + static_cast<int>(gen() % 3))) {
+                        g.edges[static_cast<std::size_t>(s)].push_back(static_cast<int>(gen() % static_cast<unsigned>(size)));
+                }
+        }
+        return g;
+}
+
+// The states from which the end is won, whatever the other does: worked out backwards from the ends
+[[nodiscard]] auto wins(graph const& g, auto proves)
+        -> std::vector<bool>
+{
+        auto win = std::vector<bool>(g.edges.size(), false);
+        win[0] = win[1]   = true;
+        auto const is_won = [&](int c) -> bool { return win[static_cast<std::size_t>(c)]; };
+        for (auto changed = true; changed;) {
+                changed = false;
+                for (auto const s : std::views::iota(4, static_cast<int>(g.edges.size()))) {
+                        auto const& e = g.actions(s);
+                        if (not is_won(s) and (proves(s) ? std::ranges::any_of(e, is_won) : std::ranges::all_of(e, is_won))) {
+                                win[static_cast<std::size_t>(s)] = changed = true;
+                        }
+                }
+        }
+        return win;
+}
 
 } // namespace
 
@@ -191,29 +223,13 @@ BOOST_AUTO_TEST_CASE(NeitherProvesNorDisprovesWhatIsNotSo)
         auto num_firm        = 0;
         auto num_provisional = 0;
         for ([[maybe_unused]] auto const round : std::views::iota(0, 2'000)) {
-                auto g = graph{.edges = std::vector<std::vector<int>>(size)};
-                for (auto const s : std::views::iota(4, size)) {
-                        for ([[maybe_unused]] auto const a : std::views::iota(0, 1 + static_cast<int>(gen() % 3))) {
-                                g.edges[static_cast<std::size_t>(s)].push_back(static_cast<int>(gen() % size));
-                        }
-                }
+                auto const g       = random_graph(size, gen);
                 auto const proves  = [](int s) -> bool { return s % 2 == 0; };
                 auto const settled = [&](int s) -> std::optional<bool> { return g.empty(s) ? std::optional<bool>(s < 2) : std::nullopt; };
-                auto win           = std::vector<bool>(size, false);
-                win[0] = win[1] = true;
-                for (auto changed = true; changed;) {
-                        changed = false;
-                        for (auto const s : std::views::iota(4, size)) {
-                                auto const is_won = [&](int c) -> bool { return win[static_cast<std::size_t>(c)]; };
-                                auto const& e     = g.actions(s);
-                                if (not win[static_cast<std::size_t>(s)] and (proves(s) ? std::ranges::any_of(e, is_won) : std::ranges::all_of(e, is_won))) {
-                                        win[static_cast<std::size_t>(s)] = changed = true;
-                                }
-                        }
-                }
-                auto const start  = size - 1 - static_cast<int>(gen() % 2);
-                auto const is_won = static_cast<bool>(win[static_cast<std::size_t>(start)]);
-                num_wins += is_won;
+                auto const win     = wins(g, proves);
+                auto const start   = size - 1 - static_cast<int>(gen() % 2);
+                auto const is_won  = static_cast<bool>(win[static_cast<std::size_t>(start)]);
+                num_wins += static_cast<int>(is_won);
                 auto const is_so = [&](proof_numbers const& p, int s) -> bool {
                         return not p.is_settled() or p.is_provisional() or p.is_proved() == win[static_cast<std::size_t>(s)];
                 };
@@ -221,9 +237,9 @@ BOOST_AUTO_TEST_CASE(NeitherProvesNorDisprovesWhatIsNotSo)
                         auto const p = search(start, after(20'000)).numbers;
                         BOOST_CHECK(is_so(p, start));
                         BOOST_CHECK(std::ranges::all_of(std::views::iota(4, size), [&](int s) -> bool { return is_so(search.table().find(take_away::hash{}(s)).value_or(proof_numbers()), s); }));
-                        num_proofs += p.is_proved();
-                        num_firm += p.is_disproved() and not p.is_provisional();
-                        num_provisional += p.is_provisional();
+                        num_proofs += static_cast<int>(p.is_proved());
+                        num_firm += static_cast<int>(p.is_disproved() and not p.is_provisional());
+                        num_provisional += static_cast<int>(p.is_provisional());
                 };
                 for (auto const room : {1'000'000UZ, 4UZ}) {
                         check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room)));
