@@ -3,7 +3,7 @@
 //    (See accompanying file LICENSE_1_0.txt or copy at
 //          http://www.boost.org/LICENSE_1_0.txt)
 
-#include <ludi/tree/search/proof_number.hpp> // depth_first_proof_number_search, greatest_effort, proof_number_search, proof_numbers, sum_of_efforts
+#include <ludi/tree/search/proof_number.hpp> // depth_first_proof_number_search, proof_number_search, proof_numbers, sum_of_efforts
 #include <test/games/connect_four.hpp>       // state, transition, zobrist
 #include <test/games/ring.hpp>               // transition
 #include <test/games/take_away.hpp>          // hash, transition
