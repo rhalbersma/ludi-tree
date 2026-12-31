@@ -201,6 +201,19 @@ BOOST_AUTO_TEST_CASE(ARepetitionIsAProvisionalDisproofUntilItsCircleCloses)
         BOOST_CHECK(found.numbers.is_provisional());
 }
 
+// A start that is settled needs no search, and a best-first search can be stopped as well.
+BOOST_AUTO_TEST_CASE(AStartMayBeSettledAndASearchStopped)
+{
+        auto const t       = take_away::transition{};
+        auto const proves  = [](int) -> bool { return false; };
+        auto const settled = [](int s) -> std::optional<bool> { return s == 0 ? std::optional<bool>(true) : std::nullopt; };
+        auto df            = depth_first_proof_number_search(t, proves, settled, estimate, take_away::hash{}, map_table());
+        auto best          = proof_number_search(t, proves, settled, estimate, take_away::hash{});
+        BOOST_CHECK(df(0, after(100)).numbers.is_proved());
+        BOOST_CHECK(best(0, after(100)).numbers.is_proved());
+        BOOST_CHECK(not best(40, after(3)).numbers.is_settled());
+}
+
 // Stopped before the end, a search leaves the state open and goes on from what its table remembers.
 BOOST_AUTO_TEST_CASE(ASearchThatIsStoppedGoesOn)
 {
@@ -241,16 +254,17 @@ BOOST_AUTO_TEST_CASE(NeitherProvesNorDisprovesWhatIsNotSo)
                         num_firm += static_cast<int>(p.is_disproved() and not p.is_provisional());
                         num_provisional += static_cast<int>(p.is_provisional());
                 };
-                for (auto const room : {1'000'000UZ, 4UZ}) {
+                // Room for 12 also makes a search find that the table no longer knows what it once settled.
+                for (auto const room : {1'000'000UZ, 12UZ, 4UZ}) {
                         check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room)));
                         check(depth_first_proof_number_search(g, proves, settled, estimate, take_away::hash{}, map_table(room), sum_of_efforts{}));
                 }
                 auto const best = proof_number_search(g, proves, settled, estimate, take_away::hash{})(start, after(200'000)).numbers;
                 BOOST_CHECK(not best.is_settled() or best.is_proved() == is_won);
         }
-        BOOST_TEST_MESSAGE("wins " << num_wins << ", proofs by 4 searches " << num_proofs << ", firm disproofs " << num_firm << ", provisional " << num_provisional);
+        BOOST_TEST_MESSAGE("wins " << num_wins << ", proofs by 6 searches " << num_proofs << ", firm disproofs " << num_firm << ", provisional " << num_provisional);
         BOOST_CHECK(num_wins > 200);
-        BOOST_CHECK(num_proofs > 3 * num_wins);
+        BOOST_CHECK(num_proofs > 5 * num_wins);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
