@@ -23,6 +23,25 @@ target_link_libraries(
     ludi_tree_warnings
 )
 
+# A fixed level, so that every machine runs the same code: native would change the inputs of every test from one CI runner
+# to the next. A cross build, a 32-bit MSVC one, and a caller whose flags name a level keep their own.
+if(
+    CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$"
+    AND NOT CMAKE_CROSSCOMPILING
+    AND NOT CMAKE_CXX_FLAGS MATCHES "[-/](march=|arch:)"
+    AND (NOT MSVC OR CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+)
+    set(ludi_tree_test_arch_default x86-64-v3)
+else()
+    set(ludi_tree_test_arch_default "")
+endif()
+set(LUDI_TREE_TEST_ARCH "${ludi_tree_test_arch_default}" CACHE STRING "The tests' -march: x86-64-v3, which has AVX2 and BMI2 and is /arch:AVX2 to MSVC, on x86-64; x86-64 on a processor without them; empty for the compiler's own default")
+target_compile_options(
+    ludi_tree_test_options INTERFACE
+    $<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:GNU>>,$<BOOL:${LUDI_TREE_TEST_ARCH}>>:-march=${LUDI_TREE_TEST_ARCH}>
+    $<$<AND:$<CXX_COMPILER_ID:MSVC>,$<STREQUAL:${LUDI_TREE_TEST_ARCH},x86-64-v3>>:/arch:AVX2>
+)
+
 # The games the tests run on are fixtures, not part of the installed interface.
 target_include_directories(
     ludi_tree_test_options INTERFACE
