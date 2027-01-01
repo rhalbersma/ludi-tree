@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2027-01-01)
 
 - Add `depth_first_proof_number_search` and `proof_number_search`, which prove or disprove that one side can reach a goal
   from a state. A proof never rests on a repetition; a disproof that does is marked provisional, until the circle it goes

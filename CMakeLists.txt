@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 4.2)
 project(
     ludi-tree
-    VERSION 0.3.1
+    VERSION 0.4.0
     DESCRIPTION "Game trees over implicit game graphs"
     # Spelled out: project() expands its arguments before it sets PROJECT_NAME, so ${PROJECT_NAME} here is empty.
     HOMEPAGE_URL "https://github.com/rhalbersma/ludi-tree"
